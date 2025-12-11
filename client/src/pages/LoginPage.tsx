@@ -11,8 +11,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Logo } from "@/components/Logo";
 
 const loginSchema = z.object({
-  email: z.string().email({ message: "Please enter a valid email address" }),
-  password: z.string().min(6, { message: "Password must be at least 6 characters" }),
+  email: z.string().email({ message: "Por favor, insira um e-mail válido" }),
+  password: z.string().min(6, { message: "A senha deve ter pelo menos 6 caracteres" }),
 });
 
 export default function LoginPage() {
@@ -34,15 +34,15 @@ export default function LoginPage() {
       <div className="flex min-h-[calc(100vh-140px)] items-center justify-center py-12 px-4">
         <div className="w-full max-w-md space-y-8">
           <div className="flex flex-col items-center text-center space-y-2">
-            <h1 className="text-3xl font-bold text-squadra-dark">Welcome back</h1>
-            <p className="text-muted-foreground">Enter your credentials to access your workspace</p>
+            <h1 className="text-3xl font-bold text-squadra-dark">Bem-vindo de volta</h1>
+            <p className="text-muted-foreground">Insira suas credenciais para acessar seu espaço de trabalho</p>
           </div>
 
           <Card className="border-border/50 shadow-xl shadow-squadra-dark/5">
             <CardHeader className="space-y-1">
-              <CardTitle className="text-2xl font-bold text-center text-squadra-dark">Login</CardTitle>
+              <CardTitle className="text-2xl font-bold text-center text-squadra-dark">Entrar</CardTitle>
               <CardDescription className="text-center">
-                Sign in to your SQUADRA account
+                Faça login na sua conta SQUADRA
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -53,9 +53,9 @@ export default function LoginPage() {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Email</FormLabel>
+                        <FormLabel>E-mail</FormLabel>
                         <FormControl>
-                          <Input placeholder="name@company.com" {...field} className="h-11" data-testid="input-email" />
+                          <Input placeholder="nome@empresa.com" {...field} className="h-11" data-testid="input-email" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -67,10 +67,10 @@ export default function LoginPage() {
                     render={({ field }) => (
                       <FormItem>
                         <div className="flex items-center justify-between">
-                          <FormLabel>Password</FormLabel>
+                          <FormLabel>Senha</FormLabel>
                           <Link href="/reset-password">
                             <span className="text-sm font-medium text-squadra-doing hover:underline cursor-pointer" data-testid="link-forgot-password">
-                              Forgot password?
+                              Esqueceu a senha?
                             </span>
                           </Link>
                         </div>
@@ -82,7 +82,7 @@ export default function LoginPage() {
                     )}
                   />
                   <Button type="submit" className="w-full bg-squadra-dark hover:bg-squadra-dark/90 text-white h-11 text-md font-medium" data-testid="button-login">
-                    Login
+                    Entrar
                   </Button>
                 </form>
               </Form>
@@ -94,7 +94,7 @@ export default function LoginPage() {
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
                   <span className="bg-white px-2 text-muted-foreground">
-                    Or continue with
+                    Ou continue com
                   </span>
                 </div>
               </div>

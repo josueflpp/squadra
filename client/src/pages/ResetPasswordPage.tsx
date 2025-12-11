@@ -10,7 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { ArrowLeft } from "lucide-react";
 
 const resetSchema = z.object({
-  email: z.string().email({ message: "Please enter a valid email address" }),
+  email: z.string().email({ message: "Por favor, insira um e-mail válido" }),
 });
 
 export default function ResetPasswordPage() {
@@ -32,9 +32,9 @@ export default function ResetPasswordPage() {
         <div className="w-full max-w-md space-y-8">
           <Card className="border-border/50 shadow-xl shadow-squadra-dark/5">
             <CardHeader className="space-y-1">
-              <CardTitle className="text-2xl font-bold text-center text-squadra-dark">Reset Password</CardTitle>
+              <CardTitle className="text-2xl font-bold text-center text-squadra-dark">Redefinir Senha</CardTitle>
               <CardDescription className="text-center">
-                Enter your email address and we'll send you a link to reset your password.
+                Insira seu endereço de e-mail e enviaremos um link para redefinir sua senha.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -45,16 +45,16 @@ export default function ResetPasswordPage() {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Email</FormLabel>
+                        <FormLabel>E-mail</FormLabel>
                         <FormControl>
-                          <Input placeholder="name@company.com" {...field} className="h-11" data-testid="input-email" />
+                          <Input placeholder="nome@empresa.com" {...field} className="h-11" data-testid="input-email" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
                   <Button type="submit" className="w-full bg-squadra-dark hover:bg-squadra-dark/90 text-white h-11 text-md font-medium" data-testid="button-reset">
-                    Send Reset Link
+                    Enviar Link de Redefinição
                   </Button>
                 </form>
               </Form>
@@ -63,7 +63,7 @@ export default function ResetPasswordPage() {
               <Link href="/login">
                 <Button variant="link" className="text-muted-foreground hover:text-squadra-dark flex items-center gap-2">
                   <ArrowLeft className="w-4 h-4" />
-                  Back to login
+                  Voltar para o login
                 </Button>
               </Link>
             </CardFooter>

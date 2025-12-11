@@ -18,7 +18,7 @@ export function Navbar({ showLogin = true }: NavbarProps) {
         {showLogin && !isLoginPage && (
           <Link href="/login">
             <Button variant="outline" className="font-semibold text-squadra-dark border-squadra-dark/20 hover:bg-squadra-dark/5">
-              Login
+              Entrar
             </Button>
           </Link>
         )}
@@ -36,9 +36,9 @@ export function Footer() {
           <span>© 2025</span>
         </div>
         <div className="flex gap-6">
-          <a href="#" className="hover:text-squadra-dark transition-colors">Privacy</a>
-          <a href="#" className="hover:text-squadra-dark transition-colors">Terms</a>
-          <a href="#" className="hover:text-squadra-dark transition-colors">Contact</a>
+          <a href="#" className="hover:text-squadra-dark transition-colors">Privacidade</a>
+          <a href="#" className="hover:text-squadra-dark transition-colors">Termos</a>
+          <a href="#" className="hover:text-squadra-dark transition-colors">Contato</a>
         </div>
       </div>
     </footer>

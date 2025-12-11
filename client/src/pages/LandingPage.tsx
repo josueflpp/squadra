@@ -17,12 +17,12 @@ export default function LandingPage() {
               transition={{ duration: 0.5 }}
             >
               <h1 className="text-4xl md:text-6xl font-bold tracking-tighter text-squadra-dark mb-4">
-                Organize your work, <br />
-                <span className="text-squadra-doing">unleash your potential.</span>
+                Organize seu trabalho, <br />
+                <span className="text-squadra-doing">libere seu potencial.</span>
               </h1>
               <p className="text-lg md:text-xl text-muted-foreground max-w-[600px] mx-auto leading-relaxed">
-                SQUADRA is a modern Kanban-based task manager designed for high-performance teams. 
-                Visualize progress, track tasks, and get things done.
+                O SQUADRA é um gerenciador de tarefas moderno baseado em Kanban, projetado para equipes de alta performance. 
+                Visualize o progresso, acompanhe tarefas e realize mais.
               </p>
             </motion.div>
             
@@ -34,11 +34,11 @@ export default function LandingPage() {
             >
               <Link href="/login">
                 <Button size="lg" className="w-full sm:w-auto bg-squadra-dark hover:bg-squadra-dark/90 text-white shadow-lg shadow-squadra-dark/20 text-md px-8 py-6 h-auto">
-                  Get Started
+                  Começar Agora
                 </Button>
               </Link>
               <Button size="lg" variant="outline" className="w-full sm:w-auto text-md px-8 py-6 h-auto border-squadra-dark/20 text-squadra-dark hover:bg-squadra-dark/5">
-                Learn More
+                Saiba Mais
               </Button>
             </motion.div>
           </div>
@@ -53,27 +53,27 @@ export default function LandingPage() {
       <section className="py-20 bg-white border-y border-border/50">
         <div className="container px-4 md:px-6 mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-squadra-dark mb-4">Why use SQUADRA?</h2>
+            <h2 className="text-3xl font-bold text-squadra-dark mb-4">Por que usar o SQUADRA?</h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              Built for speed and clarity. Focus on what matters with a tool that gets out of your way.
+              Feito para velocidade e clareza. Foque no que importa com uma ferramenta que não te atrapalha.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <FeatureCard 
               icon={<Kanban className="w-8 h-8 text-squadra-doing" />}
-              title="Visual Boards"
-              description="Visualize your workflow with intuitive Kanban boards that keep everyone aligned."
+              title="Quadros Visuais"
+              description="Visualize seu fluxo de trabalho com quadros Kanban intuitivos que mantêm todos alinhados."
             />
             <FeatureCard 
               icon={<Zap className="w-8 h-8 text-squadra-todo" />}
-              title="Lightning Fast"
-              description="Built for performance. Drag, drop, and update tasks instantly without lag."
+              title="Ultra Rápido"
+              description="Feito para performance. Arraste, solte e atualize tarefas instantaneamente sem atrasos."
             />
             <FeatureCard 
               icon={<CheckCircle2 className="w-8 h-8 text-squadra-done" />}
-              title="Track Progress"
-              description="Clear indicators of what's done, what's doing, and what's next."
+              title="Acompanhe o Progresso"
+              description="Indicadores claros do que está feito, em andamento e o que vem a seguir."
             />
           </div>
         </div>
@@ -82,13 +82,13 @@ export default function LandingPage() {
       {/* Value Proposition / CTA */}
       <section className="py-20 bg-squadra-dark text-white">
         <div className="container px-4 md:px-6 mx-auto text-center">
-          <h2 className="text-3xl md:text-4xl font-bold mb-6">Ready to organize your team?</h2>
+          <h2 className="text-3xl md:text-4xl font-bold mb-6">Pronto para organizar sua equipe?</h2>
           <p className="text-white/80 max-w-2xl mx-auto mb-10 text-lg">
-            Join thousands of teams using SQUADRA to deliver projects on time and efficiently.
+            Junte-se a milhares de equipes que usam o SQUADRA para entregar projetos no prazo e com eficiência.
           </p>
           <Link href="/login">
             <Button size="lg" className="bg-squadra-doing hover:bg-squadra-doing/90 text-squadra-dark font-bold text-md px-10 py-7 h-auto shadow-xl">
-              Start for Free
+              Comece Grátis
             </Button>
           </Link>
         </div>
