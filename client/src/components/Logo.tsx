@@ -1,19 +1,29 @@
 import { Link } from "wouter";
-import logoImage from "@assets/squadra_2_1765495068200.jpg";
+import iconOnly from "@assets/squadra_logo_1765497275679.png";
+import fullLogo from "@assets/squadra_2_1765497275678.jpg";
 
-export function Logo({ className = "", textClassName = "" }: { className?: string, textClassName?: string }) {
+export function HeaderLogo({ className = "" }: { className?: string }) {
   return (
-    <Link href="/" className={`flex items-center gap-3 hover:opacity-90 transition-opacity ${className}`}>
-      <div className="h-10 w-auto aspect-square overflow-hidden rounded-md">
-        <img 
-          src={logoImage} 
-          alt="SQUADRA" 
-          className="h-full w-full object-cover"
-        />
-      </div>
-      <span className={`text-2xl font-bold tracking-tight text-squadra-dark ${textClassName}`}>
-        squadra
-      </span>
+    <Link href="/" className={`flex items-center hover:opacity-90 transition-opacity ${className}`}>
+      <img 
+        src={iconOnly} 
+        alt="SQUADRA" 
+        className="h-12 w-auto"
+      />
     </Link>
   );
+}
+
+export function FullLogo({ className = "" }: { className?: string }) {
+  return (
+    <img 
+      src={fullLogo} 
+      alt="SQUADRA" 
+      className={`h-16 md:h-20 w-auto ${className}`}
+    />
+  );
+}
+
+export function Logo({ className = "", textClassName = "" }: { className?: string, textClassName?: string }) {
+  return <HeaderLogo className={className} />;
 }

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
 import { CheckCircle2, Kanban, Layout as LayoutIcon, Zap } from "lucide-react";
 import { motion } from "framer-motion";
+import { FullLogo } from "@/components/Logo";
 
 export default function LandingPage() {
   return (
@@ -15,7 +16,9 @@ export default function LandingPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
+              className="flex flex-col items-center"
             >
+              <FullLogo className="mb-8" />
               <h1 className="text-4xl md:text-6xl font-bold tracking-tighter text-squadra-dark mb-4">
                 Organize seu trabalho, <br />
                 <span className="text-squadra-doing">libere seu potencial.</span>
