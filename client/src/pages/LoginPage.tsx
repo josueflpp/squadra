@@ -3,12 +3,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Logo } from "@/components/Logo";
+import { useMockData } from "@/lib/mockData";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Por favor, insira um e-mail válido" }),
@@ -16,6 +17,9 @@ const loginSchema = z.object({
 });
 
 export default function LoginPage() {
+  const { login } = useMockData();
+  const [, setLocation] = useLocation();
+
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -26,7 +30,8 @@ export default function LoginPage() {
 
   function onSubmit(values: z.infer<typeof loginSchema>) {
     console.log(values);
-    // No auth logic yet
+    login(values.email);
+    setLocation("/projects");
   }
 
   return (
