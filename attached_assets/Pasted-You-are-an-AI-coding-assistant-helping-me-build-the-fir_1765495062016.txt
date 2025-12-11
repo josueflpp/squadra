@@ -1,0 +1,127 @@
+You are an AI coding assistant helping me build the first stage of a web application called “SQUADRA”. Follow all instructions carefully.
+
+Project Context
+
+SQUADRA is a task-management platform inspired by Trello, using Kanban methodology.
+The project will be built step-by-step, and this is Stage 1 (ETAPA 1).
+Nothing needs to be functionally connected yet — only UI, navigation, and components.
+
+Tech Stack
+
+React
+
+TypeScript
+
+Tailwind CSS
+
+Responsive design everywhere
+
+Color Palette (from the logo)
+
+To Do bar: #25476d
+
+Doing bar: #47beba
+
+Done bar: #66c082
+
+Logotype text color (SQUADRA): #1f3552 → This should be the primary color
+
+Use this palette consistently throughout the UI style.
+
+🎯 Stage 1 Requirements
+1. Create the project structure
+
+Set up a clean React + TS + Tailwind project with good folder organization:
+
+src/
+  components/
+  pages/
+  layout/
+  assets/
+  router/
+
+2. Create the Landing Page
+
+The landing page should include:
+
+Top navigation bar:
+
+Left: SQUADRA logo (attachment)
+
+Right: “Login” button
+
+Hero section with:
+
+A headline introducing SQUADRA as a modern Kanban-based task manager
+
+Short descriptive text
+
+A clean, modern design that feels professional
+
+Additional sections (simple placeholders):
+
+Features overview
+
+Why use SQUADRA (value proposition)
+
+Footer
+
+The entire page must be responsive.
+
+3. Create the Login Page
+
+A clean login screen with:
+
+Email field
+
+Password field
+
+“Login” button (non-functional)
+
+“Forgot password?” link → navigates to reset page
+
+Use the SQUADRA color palette
+
+Responsive design
+
+4. Create the Password Reset Page
+
+Email input field
+
+“Send reset link” button (non-functional)
+
+Back to login navigation
+
+5. Navigation (React Router)
+
+Implement simple client-side navigation:
+
+/ → Landing page
+
+/login → Login page
+
+/reset-password → Password reset page
+
+No authentication logic needed yet.
+
+🧩 Deliverables
+
+Clean, production-quality code
+
+Tailwind fully configured
+
+All pages implemented
+
+Navigation working
+
+Static logo placeholder component
+
+No backend logic needed
+
+Everything visually aligned to the color palette
+
+▶️ IMPORTANT
+
+Do NOT add subscription logic, user registration, dashboards, or Kanban features yet.
+This is only Stage 1.
+Just provide the UI components and navigation skeleton.
