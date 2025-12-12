@@ -1,0 +1,215 @@
+You are an AI coding assistant helping me build Stage 5 of the SQUADRA project.
+Follow all instructions carefully and use ONLY mock data (no backend, no authentication system).
+
+📌 Context (Important Rules for the Members System)
+
+Before implementing Stage 5, follow these rules:
+
+1. Members belong to specific projects ONLY
+
+A member added to one project must NOT have access to any other project.
+
+There is no concept of “global members with global access”.
+
+Each project manages its own private member list.
+
+2. A card can have ONLY ONE assigned member
+
+No multiple assignees.
+
+Assigning a new member replaces the previous one.
+
+3. No real authentication or invitation system
+
+Users are mock entries.
+
+“Inviting” a member simply means selecting them from a mock list.
+
+4. A user can be part of multiple projects, but only if manually added.
+
+There is no automatic access.
+
+📌 Summary of Existing Features (Stages 1–4)
+
+Already implemented:
+
+Landing page, Login (mock), Reset Password
+
+Projects page with mock projects
+
+Create new projects
+
+Boards system:
+
+Create boards
+
+Dropdown to switch boards
+
+Columns and cards
+
+Drag & drop
+
+Card modal:
+
+Title, description
+
+Labels
+
+Priority
+
+Comments
+
+Activity log
+
+Attachments
+
+Now we extend the system with project members and card assignment.
+
+🚀 STAGE 5 – Members System
+
+You must implement the member management system across the project and card layers.
+Everything must be stored in mock state.
+
+🎯 1. Mock Users List
+
+Create a global mock list of possible users, for example:
+
+const mockUsers = [
+  { id: 1, name: "Admin User", email: "admin@squadra.com", avatar: "..." },
+  { id: 2, name: "Maria Silva", email: "maria@example.com" },
+  { id: 3, name: "João Santos", email: "joao@example.com" },
+  { id: 4, name: "Pedro Lima", email: "pedro@example.com" }
+];
+
+
+This represents people who can be invited into projects.
+
+🎯 2. Project-Specific Members
+
+Every project must include:
+
+members: userId[]
+
+
+Rules:
+
+When a project is created, the current logged-in mock user is automatically the first member.
+
+Other users can be added manually.
+
+A user NOT listed in the project members array cannot access the project, its boards, or its cards.
+
+🎯 3. “Manage Members” Modal (Project Level)
+
+On the Project page (/projects/:id or /projects/:id/boards), add a Manage Members button.
+
+Clicking it opens a modal that includes:
+
+A. Current project members
+
+List of members already in the project
+
+Option to remove a member (except the project owner)
+
+B. Users available to add
+
+Show the mockUsers list
+
+Hide users already in the project
+
+Each entry has an “Add to project” button
+
+When a user is added:
+
+Push their ID into the project’s members list
+
+Add an entry to the project or board activity log
+
+🎯 4. Card Assignment (Only ONE Member Allowed)
+
+In the Card Modal (from Stage 4):
+
+Add a “Member Assignment” section:
+
+Display all members of the current project
+
+Allow selecting only ONE member
+
+If a card already has a member, selecting a new one replaces it
+
+Display the assigned member’s avatar/name inside the card modal
+
+Show a small avatar on the card preview in the board UI
+
+Card structure example:
+assignedMember: userId | null
+
+🎯 5. Permission Enforcement (Mock)
+
+Even though this is mock-only, simulate permissions:
+
+Only members of a project can open that project
+
+Only project members can see boards and cards within that project
+
+Only project members can be assigned to cards
+
+If a non-member somehow tries to access:
+
+Redirect to Projects page (or show “Access Denied” mock message)
+
+🎯 6. Activity Log Updates
+
+Actions that must automatically create activity entries:
+
+User added to project
+
+User removed from project
+
+Card assigned to a member
+
+Card assignment changed
+
+Format example:
+
+Maria Silva was assigned to this card — 12:44
+
+🎯 7. UI Requirements
+
+Clean and consistent with the existing SQUADRA design
+
+Responsive modal layouts
+
+Smooth member selection interactions
+
+Avatars shown on cards and modal
+
+🧩 Deliverables
+
+Implement the following:
+
+Global mock users list
+
+Per-project member list
+
+Manage Members Modal
+
+Add/remove members to/from projects
+
+Card assignment system (single member)
+
+Display assigned member in card preview + modal
+
+Permission guards (mock)
+
+Activity log updates related to members
+
+⚠️ Important Notes
+
+Do NOT add backend, real authentication, or email invitations
+
+All data must remain mock state
+
+Maintain TypeScript and organized folder structure
+
+Keep UI aligned with Tailwind and SQUADRA branding

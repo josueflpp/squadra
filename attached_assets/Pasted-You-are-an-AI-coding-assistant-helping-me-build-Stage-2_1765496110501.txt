@@ -1,0 +1,120 @@
+You are an AI coding assistant helping me build Stage 2 of a web application called “SQUADRA”. Follow the instructions carefully.
+
+Context
+
+Stage 1 (Landing, Login, Reset Password, Navigation, Logo placeholder, Tailwind, etc.) is already completed.
+Now we will move to Stage 2, focused on adding mock data, basic usability, and new pages.
+
+🎯 Stage 2 Requirements
+1. Implement Mock Data
+
+Create a simple mock data structure that simulates:
+
+The logged-in user (after login, no real authentication)
+
+The user’s projects list
+
+Preload one default project:
+name: "PROJETO TESTE"
+description: "Projeto inicial de demonstração"
+image: any placeholder image
+Use local state or a simple mock service to hold this data (no backend).
+
+2. Create the “PROJETOS” Page (Projects Page)
+
+After pressing “Login”, redirect the user to:
+/projects
+
+The page must include:
+
+A. Grid of Project Cards
+
+Each card must show:
+
+Project image
+
+Project name
+
+Short description
+
+“Open Project” button or clickable card
+
+Use responsive Tailwind grid layout.
+
+B. Add New Project Button
+
+Create a UI flow to add new projects:
+
+Button: “Create New Project”
+
+Opens a modal or a separate page (you decide)
+
+Form fields:
+
+Project name
+
+Description
+
+Image upload (real upload not needed — store a temporary preview in state)
+
+On submit:
+
+Add the new project to the mock list
+
+Return to the Projects page with the new project card displayed
+
+Everything should work entirely with mocked state.
+
+3. Create the Project Visualization Page → “BOARDS” Page
+
+When clicking a project card:
+
+Navigate to:
+/projects/:id/boards
+
+For now, this page can be simple:
+
+Display project name
+
+Show placeholder text: “Boards page coming soon”
+
+Include a “Back to Projects” button
+
+No Kanban logic needed yet — this will be part of a future stage.
+
+4. Navigation Rules
+
+Update the router so that:
+
+/login → after clicking Login → redirect to /projects
+
+/projects → Shows the project cards and “Create New Project”
+
+/projects/:id/boards → Shows placeholder Boards page
+
+5. Visual Requirements
+
+Follow the existing SQUADRA color palette and design style
+
+Use Tailwind components and consistent spacing
+
+Everything must be responsive
+
+🧩 Deliverables
+
+Mock data system (no backend)
+
+Working Projects page with a default project
+
+Create New Project flow (modal or page)
+
+Boards placeholder page
+
+Router updates
+
+Clean React + TypeScript code following good structure
+
+▶️ IMPORTANT
+
+Do NOT implement real authentication, real APIs, database, or Kanban features yet.
+This is mock-only to simulate initial usability.

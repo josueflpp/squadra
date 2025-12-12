@@ -1,0 +1,183 @@
+You are an AI coding assistant helping me build Stage 3 of a project called SQUADRA.
+I will now provide a short summary of what has already been built (Stages 1 and 2) so you can understand the current structure and continue the development.
+
+📌 Summary of What Is Already Implemented (Stages 1 & 2)
+Stage 1 (ETAPA 1)
+
+The project was initialized using:
+
+React
+
+TypeScript
+
+Tailwind CSS
+
+Responsive design everywhere
+
+Already implemented:
+
+Landing page with hero section and full SQUADRA logo
+
+Updated header using the standalone SQUADRA icon
+
+Login page (non-functional, mock only)
+
+Reset password page
+
+Basic navigation using React Router
+
+Color palette based on the SQUADRA brand
+
+Stage 2 (ETAPA 2)
+
+Mock system was implemented (no backend), including:
+
+A mock user
+
+A mock project called “PROJETO TESTE”
+
+A Projects page (/projects) showing project cards
+
+Ability to create new projects using a form
+
+A placeholder Boards page (/projects/:id/boards)
+
+Navigation flow:
+Login → Projects → Boards (placeholder)
+
+Stage 2.5
+
+UI adjustments:
+
+Header now shows ONLY the icon version of the SQUADRA logo (larger and more prominent)
+
+Landing page now shows the full SQUADRA logo above the hero text
+
+🎯 Now Build Stage 3 (ETAPA 3)
+
+You will now implement the full Boards module, using ONLY mock data structures (no database, no backend).
+
+Follow the steps:
+
+🚀 Stage 3 Requirements – Boards Module
+1. Boards Page (Project Level)
+
+When the user opens a project:
+Route:
+/projects/:id/boards
+
+This page must:
+
+A. Detect if the project has boards (using mock data)
+
+If no boards exist, show a message like:
+“No boards yet. Create your first board.”
+
+Show a button “Create Board”.
+
+B. Board Creation Modal / Form
+
+Creating a board requires:
+
+Board name (ex: “Sprint 1”)
+
+Start date
+
+End date
+
+When submitted:
+
+Add the board to the project’s mock data
+
+Automatically set this new board as the active board
+
+C. Boards Dropdown Selector
+
+At the top of the Boards page:
+
+A dropdown listing all boards for the project
+
+Selected item = current active board
+
+Inside the dropdown, include an option “+ New Board” that opens the creation modal
+
+2. Board Screen (Kanban Area)
+
+When a board is selected, display a full Kanban-like interface:
+
+A. Columns Management
+
+User can create as many columns as they want
+
+Each column has:
+
+A name/title
+
+An area for cards
+
+UI for adding and removing columns
+
+Stored in mock state per board
+
+B. Cards Inside Columns
+
+For each column:
+
+Ability to add unlimited cards
+
+Each card contains:
+
+Title (minimum required)
+
+(Description optional for now)
+
+C. Drag-and-Drop Functionality
+
+Cards must be draggable:
+
+Drag cards within the same column to reorder
+
+Drag cards between different columns
+
+Use any React drag-and-drop library (like react-beautiful-dnd or dnd-kit)
+
+D. All state must remain mock-based, stored in local component state or a simple mock service.
+3. UI / UX Requirements
+
+Design inspired by Trello (clean card layout, soft shadows, spacing)
+
+Use SQUADRA color palette
+
+Fully responsive
+
+Smooth drag interactions
+
+🧩 Deliverables
+
+Fully implemented Boards page with:
+
+Board creation
+
+Board dropdown selector
+
+Multiple boards per project (mock)
+
+Fully implemented Board screen with:
+
+Dynamic columns
+
+Dynamic cards
+
+Drag-and-drop working
+
+All data stored in local mock state
+
+Clean, organized, TypeScript-friendly code
+
+⚠️ Important Notes
+
+Do NOT implement real backend or APIs yet
+
+Do NOT add authentication logic
+
+Do NOT modify previously built components unless necessary
