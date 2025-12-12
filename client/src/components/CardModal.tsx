@@ -30,7 +30,7 @@ import {
   Tag,
   Trash2,
   Type,
-  User,
+  User as UserIcon,
   X,
   Activity,
   AlertCircle
@@ -73,12 +73,17 @@ export function CardModal({
   open,
   onOpenChange,
 }: CardModalProps) {
-  const { updateCard, removeCard } = useMockData();
+  const { updateCard, removeCard, projects, getUserById } = useMockData();
   const [title, setTitle] = useState(card.title);
   const [description, setDescription] = useState(card.description || "");
   const [isEditingDesc, setIsEditingDesc] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  // Get project members for assignment
+  const project = projects.find(p => p.id === projectId);
+  const members = project?.members.map(id => getUserById(id)).filter(Boolean) || [];
+  const assignedUser = card.assignedMember ? getUserById(card.assignedMember) : null;
 
   // Sync state when card changes
   useEffect(() => {
@@ -101,6 +106,11 @@ export function CardModal({
 
   const handlePriorityChange = (value: string) => {
     updateCard(projectId, boardId, columnId, card.id, { priority: value as Priority });
+  };
+
+  const handleMemberChange = (memberId: string) => {
+    const newAssignedMember = memberId === "unassigned" ? null : memberId;
+    updateCard(projectId, boardId, columnId, card.id, { assignedMember: newAssignedMember });
   };
 
   const toggleLabel = (labelColor: string, labelName: string) => {
@@ -254,6 +264,19 @@ export function CardModal({
                 
                 {/* Meta info row (Labels, Priority, etc if we wanted them inline) */}
                 <div className="flex flex-wrap gap-6">
+                  {/* Assigned Member Display (Inline) */}
+                  {assignedUser && (
+                     <div className="space-y-1.5">
+                      <h3 className="text-xs font-semibold text-muted-foreground uppercase">Membros</h3>
+                      <div className="flex items-center gap-2">
+                        <Avatar className="h-8 w-8">
+                          <AvatarFallback>{assignedUser.avatar || assignedUser.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        <span className="text-sm font-medium">{assignedUser.name}</span>
+                      </div>
+                    </div>
+                  )}
+
                   {card.labels.length > 0 && (
                     <div className="space-y-1.5">
                       <h3 className="text-xs font-semibold text-muted-foreground uppercase">Labels</h3>
@@ -469,6 +492,30 @@ export function CardModal({
                 <div className="space-y-2">
                   <h4 className="text-xs font-semibold text-muted-foreground uppercase mb-2">Adicionar ao card</h4>
                   
+                  {/* Member Assignment */}
+                   <Select 
+                    value={card.assignedMember || "unassigned"} 
+                    onValueChange={handleMemberChange}
+                  >
+                    <SelectTrigger className="w-full justify-start bg-black/5 hover:bg-black/10 text-squadra-dark border-none shadow-none h-9 px-4 py-2">
+                      <UserIcon className="w-4 h-4 mr-2" />
+                      Membros
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="unassigned">Sem responsável</SelectItem>
+                      {members.map(member => (
+                        <SelectItem key={member!.id} value={member!.id}>
+                          <div className="flex items-center gap-2">
+                            <Avatar className="h-5 w-5">
+                              <AvatarFallback className="text-[10px]">{member!.avatar || member!.name.substring(0, 2)}</AvatarFallback>
+                            </Avatar>
+                            {member!.name}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
                   {/* Labels Popover */}
                   <Popover>
                     <PopoverTrigger asChild>
@@ -558,11 +605,6 @@ export function CardModal({
                       Excluir Card
                     </Button>
                   )}
-                </div>
-
-                <div className="text-xs text-muted-foreground mt-4">
-                  <p>Criado em {format(new Date(card.createdAt), "dd MMM yyyy", { locale: ptBR })}</p>
-                  <p>Atualizado há {format(new Date(card.updatedAt), "mm 'minutos'", { locale: ptBR })}</p>
                 </div>
               </div>
             </div>

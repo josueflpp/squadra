@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Layout } from "@/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Dialog,
   DialogContent,
@@ -25,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Link, useParams } from "wouter";
+import { Link, useParams, useLocation } from "wouter";
 import { useMockData, Column, Card as CardType } from "@/lib/mockData";
 import {
   ArrowLeft,
@@ -62,6 +63,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { CardModal } from "@/components/CardModal";
+import { ManageMembersModal } from "@/components/ManageMembersModal";
 import { cn } from "@/lib/utils";
 
 function SortableCard({
@@ -75,6 +77,7 @@ function SortableCard({
   onClick: () => void;
   onRemove: () => void;
 }) {
+  const { getUserById } = useMockData();
   const {
     attributes,
     listeners,
@@ -99,6 +102,8 @@ function SortableCard({
     high: "bg-orange-500",
     critical: "bg-red-500",
   }[card.priority] : "";
+
+  const assignedUser = card.assignedMember ? getUserById(card.assignedMember) : null;
 
   return (
     <div
@@ -156,6 +161,15 @@ function SortableCard({
                </div>
              )}
           </div>
+          
+          {/* Assigned Member Avatar */}
+          {assignedUser && (
+            <div className="mt-2.5 flex justify-end">
+              <Avatar className="h-5 w-5 border border-white shadow-sm">
+                 <AvatarFallback className="text-[9px] bg-slate-100 text-slate-600">{assignedUser.avatar || assignedUser.name.substring(0, 2)}</AvatarFallback>
+              </Avatar>
+            </div>
+          )}
         </div>
         <Button
           variant="ghost"
@@ -457,6 +471,7 @@ function CreateBoardDialog({
 
 export default function BoardsPage() {
   const { id } = useParams();
+  const [, setLocation] = useLocation();
   const {
     projects,
     addBoard,
@@ -467,6 +482,7 @@ export default function BoardsPage() {
     addCard,
     moveCard,
     reorderCards,
+    user
   } = useMockData();
   const project = projects.find((p) => p.id === id);
 
@@ -489,6 +505,15 @@ export default function BoardsPage() {
     })
   );
 
+  // Permission Check
+  useEffect(() => {
+    if (project && user && !project.members.includes(user.id)) {
+      // User not a member, redirect
+      setLocation("/projects");
+      // Ideally show a toast here
+    }
+  }, [project, user, setLocation]);
+
   if (!project) {
     return (
       <Layout showLogin={false}>
@@ -502,6 +527,11 @@ export default function BoardsPage() {
         </div>
       </Layout>
     );
+  }
+
+  // Double check permissions (renders nothing while redirecting or if unauthorized)
+  if (user && !project.members.includes(user.id)) {
+    return null; 
   }
 
   const activeBoard = project.boards.find(
@@ -673,6 +703,11 @@ export default function BoardsPage() {
             </div>
 
             <div className="flex items-center gap-3">
+              {/* Manage Members Button */}
+              <ManageMembersModal projectId={project.id} />
+
+              <div className="h-6 w-px bg-border/50 mx-1" />
+
               {project.boards.length > 0 && (
                 <Select
                   value={project.activeBoardId || ""}
@@ -713,136 +748,111 @@ export default function BoardsPage() {
                 </Select>
               )}
 
-              {activeBoard && (
-                <Dialog open={addColumnOpen} onOpenChange={setAddColumnOpen}>
-                  <DialogTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className="border-squadra-dark/20"
-                      data-testid="add-column-button"
-                    >
-                      <Plus className="w-4 h-4 mr-2" />
-                      Nova Coluna
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="sm:max-w-[400px]">
-                    <DialogHeader>
-                      <DialogTitle className="text-squadra-dark">
-                        Adicionar Coluna
-                      </DialogTitle>
-                      <DialogDescription>
-                        Crie uma nova coluna para organizar suas tarefas.
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-4 py-4">
-                      <div className="space-y-2">
-                        <Label>Nome da Coluna</Label>
-                        <Input
-                          placeholder="Ex: Em Revisão"
-                          value={newColumnName}
-                          onChange={(e) => setNewColumnName(e.target.value)}
-                          onKeyDown={(e) =>
-                            e.key === "Enter" && handleAddColumn()
-                          }
-                          data-testid="new-column-name-input"
-                        />
-                      </div>
-                    </div>
-                    <DialogFooter>
-                      <Button
-                        onClick={handleAddColumn}
-                        className="bg-squadra-dark hover:bg-squadra-dark/90 text-white"
-                        data-testid="confirm-add-column"
-                      >
-                        Adicionar Coluna
-                      </Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
+              {project.boards.length === 0 && (
+                <Button
+                  onClick={() => setCreateBoardOpen(true)}
+                  className="bg-squadra-doing hover:bg-squadra-doing/90 text-squadra-dark"
+                  data-testid="create-first-board"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Criar Primeiro Board
+                </Button>
               )}
             </div>
           </div>
-
-          {activeBoard && (
-            <div className="flex items-center gap-4 mt-3 text-sm text-muted-foreground">
-              <div className="flex items-center gap-1">
-                <Calendar className="w-4 h-4" />
-                <span>
-                  {format(activeBoard.startDate, "dd MMM yyyy", {
-                    locale: ptBR,
-                  })}{" "}
-                  -{" "}
-                  {format(activeBoard.endDate, "dd MMM yyyy", { locale: ptBR })}
-                </span>
-              </div>
-            </div>
-          )}
         </div>
 
-        <div className="flex-1 overflow-hidden">
-          {project.boards.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full py-20">
-              <div className="p-4 bg-squadra-doing/10 rounded-full mb-4">
-                <KanbanSquare className="w-12 h-12 text-squadra-doing" />
+        {/* Board Content */}
+        <div className="flex-1 overflow-x-auto overflow-y-hidden bg-background">
+          {activeBoard ? (
+            <div className="h-full flex flex-col">
+              <div className="container mx-auto px-4 md:px-6 py-6 h-full">
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCorners}
+                  onDragStart={handleDragStart}
+                  onDragEnd={handleDragEnd}
+                  onDragOver={handleDragOver}
+                >
+                  <div className="flex h-full gap-6 pb-4">
+                    {activeBoard.columns.map((column) => (
+                      <DroppableColumn
+                        key={column.id}
+                        column={column}
+                        projectId={project.id}
+                        boardId={activeBoard.id}
+                        onAddCard={(title) => handleAddCardToColumn(column.id, title)}
+                        onRemoveColumn={() =>
+                          removeColumn(project.id, activeBoard.id, column.id)
+                        }
+                        onUpdateTitle={(title) =>
+                          updateColumnTitle(
+                            project.id,
+                            activeBoard.id,
+                            column.id,
+                            title
+                          )
+                        }
+                        onCardClick={(card) => handleCardClick(card, column.id)}
+                      />
+                    ))}
+
+                    {/* Add Column Button */}
+                    <div className="flex-shrink-0 w-72">
+                      {!addColumnOpen ? (
+                        <Button
+                          variant="ghost"
+                          className="w-full h-12 justify-start bg-[#F4F5F7]/50 hover:bg-[#F4F5F7] border border-transparent hover:border-border/40 text-muted-foreground"
+                          onClick={() => setAddColumnOpen(true)}
+                          data-testid="add-column-button"
+                        >
+                          <Plus className="w-4 h-4 mr-2" />
+                          Adicionar lista
+                        </Button>
+                      ) : (
+                        <div className="bg-[#F4F5F7] p-3 rounded-xl border border-border">
+                          <Input
+                            value={newColumnName}
+                            onChange={(e) => setNewColumnName(e.target.value)}
+                            placeholder="Nome da lista..."
+                            autoFocus
+                            className="bg-white mb-2"
+                            onKeyDown={(e) => e.key === "Enter" && handleAddColumn()}
+                            data-testid="new-column-input"
+                          />
+                          <div className="flex items-center gap-2">
+                            <Button
+                              onClick={handleAddColumn}
+                              className="bg-squadra-dark hover:bg-squadra-dark/90 text-white"
+                              data-testid="confirm-add-column"
+                            >
+                              Adicionar
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => setAddColumnOpen(false)}
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <DragOverlay>
+                    {draggedCard ? <CardOverlay card={draggedCard} /> : null}
+                  </DragOverlay>
+                </DndContext>
               </div>
-              <h2 className="text-2xl font-bold text-squadra-dark mb-2">
-                Nenhum board ainda
-              </h2>
-              <p className="text-muted-foreground max-w-md text-center mb-8">
-                Crie seu primeiro board para começar a organizar as tarefas do
-                projeto.
-              </p>
-              <Button
-                onClick={() => setCreateBoardOpen(true)}
-                className="bg-squadra-doing hover:bg-squadra-doing/90 text-squadra-dark"
-                data-testid="create-first-board"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Criar Primeiro Board
-              </Button>
-            </div>
-          ) : !activeBoard ? (
-            <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-              Selecione um board para visualizar
             </div>
           ) : (
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCorners}
-              onDragStart={handleDragStart}
-              onDragEnd={handleDragEnd}
-              onDragOver={handleDragOver}
-            >
-              <div className="h-full overflow-x-auto overflow-y-hidden">
-                <div className="flex h-full p-6 gap-6 items-start">
-                  {activeBoard.columns.map((column) => (
-                    <DroppableColumn
-                      key={column.id}
-                      column={column}
-                      projectId={project.id}
-                      boardId={activeBoard.id}
-                      onAddCard={(title) => handleAddCardToColumn(column.id, title)}
-                      onRemoveColumn={() =>
-                        removeColumn(project.id, activeBoard.id, column.id)
-                      }
-                      onUpdateTitle={(title) =>
-                        updateColumnTitle(
-                          project.id,
-                          activeBoard.id,
-                          column.id,
-                          title
-                        )
-                      }
-                      onCardClick={(card) => handleCardClick(card, column.id)}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <DragOverlay>
-                {draggedCard ? <CardOverlay card={draggedCard} /> : null}
-              </DragOverlay>
-            </DndContext>
+            <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+              <KanbanSquare className="w-16 h-16 mb-4 opacity-20" />
+              <p className="text-lg font-medium">Nenhum board selecionado</p>
+              <p className="text-sm">Crie um board para começar a gerenciar suas tarefas</p>
+            </div>
           )}
         </div>
       </div>
@@ -852,16 +862,15 @@ export default function BoardsPage() {
         onOpenChange={setCreateBoardOpen}
         onCreateBoard={handleCreateBoard}
       />
-      
-      {/* Card Modal */}
-      {selectedCard && selectedCardState && activeBoard && (
-        <CardModal 
+
+      {selectedCardState && selectedCard && activeBoard && (
+        <CardModal
+          open={!!selectedCardState}
+          onOpenChange={(open) => !open && setSelectedCardState(null)}
           card={selectedCard}
           columnId={selectedCardState.columnId}
           boardId={activeBoard.id}
           projectId={project.id}
-          open={!!selectedCard}
-          onOpenChange={(open) => !open && setSelectedCardState(null)}
         />
       )}
     </Layout>

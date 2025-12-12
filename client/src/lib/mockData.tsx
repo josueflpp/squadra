@@ -3,6 +3,20 @@ import projectImage from "@assets/stock_images/abstract_modern_busi_2e1c3028.jpg
 
 export type Priority = 'low' | 'medium' | 'high' | 'critical';
 
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  avatar?: string;
+}
+
+export const mockUsers: User[] = [
+  { id: "1", name: "Admin User", email: "admin@squadra.com", avatar: "AU" },
+  { id: "2", name: "Maria Silva", email: "maria@example.com", avatar: "MS" },
+  { id: "3", name: "João Santos", email: "joao@example.com", avatar: "JS" },
+  { id: "4", name: "Pedro Lima", email: "pedro@example.com", avatar: "PL" }
+];
+
 export interface Label {
   id: string;
   name: string;
@@ -38,6 +52,7 @@ export interface Card {
   comments: Comment[];
   activityLog: Activity[];
   attachments: Attachment[];
+  assignedMember: string | null; // User ID
   createdAt: Date;
   updatedAt: Date;
 }
@@ -64,20 +79,22 @@ export interface Project {
   createdAt: Date;
   boards: Board[];
   activeBoardId: string | null;
+  members: string[]; // User IDs
 }
 
 interface MockDataContextType {
-  user: { name: string; email: string } | null;
+  user: User | null;
+  mockUsers: User[];
   login: (email: string) => void;
   logout: () => void;
   projects: Project[];
-  addProject: (project: Omit<Project, "id" | "createdAt" | "boards" | "activeBoardId">) => void;
+  addProject: (project: Omit<Project, "id" | "createdAt" | "boards" | "activeBoardId" | "members">) => void;
   addBoard: (projectId: string, board: Omit<Board, "id" | "columns">) => void;
   setActiveBoard: (projectId: string, boardId: string) => void;
   addColumn: (projectId: string, boardId: string, title: string) => void;
   removeColumn: (projectId: string, boardId: string, columnId: string) => void;
   updateColumnTitle: (projectId: string, boardId: string, columnId: string, title: string) => void;
-  addCard: (projectId: string, boardId: string, columnId: string, card: Omit<Card, "id" | "createdAt" | "updatedAt" | "labels" | "priority" | "comments" | "activityLog" | "attachments">) => Card;
+  addCard: (projectId: string, boardId: string, columnId: string, card: Omit<Card, "id" | "createdAt" | "updatedAt" | "labels" | "priority" | "comments" | "activityLog" | "attachments" | "assignedMember">) => Card;
   updateCard: (projectId: string, boardId: string, columnId: string, cardId: string, updates: Partial<Card>) => void;
   removeCard: (projectId: string, boardId: string, columnId: string, cardId: string) => void;
   moveCard: (
@@ -95,12 +112,15 @@ interface MockDataContextType {
     cardId: string,
     newIndex: number
   ) => void;
+  addMemberToProject: (projectId: string, userId: string) => void;
+  removeMemberFromProject: (projectId: string, userId: string) => void;
+  getUserById: (userId: string) => User | undefined;
 }
 
 const MockDataContext = createContext<MockDataContextType | undefined>(undefined);
 
 export function MockDataProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<{ name: string; email: string } | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   
   const [projects, setProjects] = useState<Project[]>([
     {
@@ -111,24 +131,37 @@ export function MockDataProvider({ children }: { children: ReactNode }) {
       createdAt: new Date(),
       boards: [],
       activeBoardId: null,
+      members: ["1"], // Admin User default member
     }
   ]);
 
   const login = (email: string) => {
-    setUser({ name: "Usuário Squadra", email });
+    // Find mock user or default to Admin
+    const foundUser = mockUsers.find(u => u.email === email);
+    if (foundUser) {
+      setUser(foundUser);
+    } else {
+       // Fallback for demo if email not found in mockUsers list, create a temp one or just use Admin
+      setUser({ id: "999", name: "Usuário Squadra", email, avatar: "US" });
+    }
   };
 
   const logout = () => {
     setUser(null);
   };
 
-  const addProject = (project: Omit<Project, "id" | "createdAt" | "boards" | "activeBoardId">) => {
+  const getUserById = (userId: string) => {
+    return mockUsers.find(u => u.id === userId) || { id: userId, name: "Unknown", email: "", avatar: "??" };
+  };
+
+  const addProject = (project: Omit<Project, "id" | "createdAt" | "boards" | "activeBoardId" | "members">) => {
     const newProject: Project = {
       ...project,
       id: Math.random().toString(36).substring(7),
       createdAt: new Date(),
       boards: [],
       activeBoardId: null,
+      members: user ? [user.id] : ["1"], // Add creator as member
     };
     setProjects([...projects, newProject]);
   };
@@ -230,7 +263,7 @@ export function MockDataProvider({ children }: { children: ReactNode }) {
     }));
   };
 
-  const addCard = (projectId: string, boardId: string, columnId: string, card: Omit<Card, "id" | "createdAt" | "updatedAt" | "labels" | "priority" | "comments" | "activityLog" | "attachments">) => {
+  const addCard = (projectId: string, boardId: string, columnId: string, card: Omit<Card, "id" | "createdAt" | "updatedAt" | "labels" | "priority" | "comments" | "activityLog" | "attachments" | "assignedMember">) => {
     const newCard: Card = {
       ...card,
       id: Math.random().toString(36).substring(7),
@@ -243,6 +276,7 @@ export function MockDataProvider({ children }: { children: ReactNode }) {
         createdAt: new Date(),
       }],
       attachments: [],
+      assignedMember: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -293,6 +327,7 @@ export function MockDataProvider({ children }: { children: ReactNode }) {
                         if (card.id === cardId) {
                           // Add activity log for updates
                           const newActivityLog = [...card.activityLog];
+                          
                           if (updates.title && updates.title !== card.title) {
                             newActivityLog.unshift({
                               id: Math.random().toString(36).substring(7),
@@ -300,6 +335,7 @@ export function MockDataProvider({ children }: { children: ReactNode }) {
                               createdAt: new Date(),
                             });
                           }
+                          
                           if (updates.description && updates.description !== card.description) {
                             newActivityLog.unshift({
                               id: Math.random().toString(36).substring(7),
@@ -307,6 +343,7 @@ export function MockDataProvider({ children }: { children: ReactNode }) {
                               createdAt: new Date(),
                             });
                           }
+                          
                           if (updates.priority && updates.priority !== card.priority) {
                             newActivityLog.unshift({
                               id: Math.random().toString(36).substring(7),
@@ -314,10 +351,19 @@ export function MockDataProvider({ children }: { children: ReactNode }) {
                               createdAt: new Date(),
                             });
                           }
-                          // Note: complex updates like adding comments/labels are handled by passing the full new array in 'updates', 
-                          // so we might want to manually add logs for those in the UI component or check array lengths here.
-                          // For simplicity, we'll let the UI component handle adding specific log entries for lists if needed, 
-                          // or just rely on 'updatedAt'.
+
+                          if (updates.assignedMember !== undefined && updates.assignedMember !== card.assignedMember) {
+                            const newMember = updates.assignedMember ? getUserById(updates.assignedMember) : null;
+                            const text = newMember 
+                              ? `${newMember.name} foi atribuído a este card` 
+                              : `Membro removido do card`;
+                            
+                            newActivityLog.unshift({
+                              id: Math.random().toString(36).substring(7),
+                              text,
+                              createdAt: new Date(),
+                            });
+                          }
                           
                           return {
                             ...card,
@@ -453,9 +499,35 @@ export function MockDataProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const addMemberToProject = (projectId: string, userId: string) => {
+    setProjects(prev => prev.map(project => {
+      if (project.id === projectId) {
+        if (project.members.includes(userId)) return project;
+        return {
+          ...project,
+          members: [...project.members, userId]
+        };
+      }
+      return project;
+    }));
+  };
+
+  const removeMemberFromProject = (projectId: string, userId: string) => {
+    setProjects(prev => prev.map(project => {
+      if (project.id === projectId) {
+        return {
+          ...project,
+          members: project.members.filter(id => id !== userId)
+        };
+      }
+      return project;
+    }));
+  };
+
   return (
     <MockDataContext.Provider value={{
       user,
+      mockUsers,
       login,
       logout,
       projects,
@@ -470,6 +542,9 @@ export function MockDataProvider({ children }: { children: ReactNode }) {
       removeCard,
       moveCard,
       reorderCards,
+      addMemberToProject,
+      removeMemberFromProject,
+      getUserById,
     }}>
       {children}
     </MockDataContext.Provider>
