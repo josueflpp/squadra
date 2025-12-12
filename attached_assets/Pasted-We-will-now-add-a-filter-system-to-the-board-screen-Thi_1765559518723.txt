@@ -1,0 +1,155 @@
+We will now add a filter system to the board screen.
+This will allow users to quickly narrow down which cards are displayed.
+
+Everything must continue using mock data only.
+
+✅ Context Recap (Important for continuity)
+
+Up to this point, Squadra includes:
+
+Project + board structure with columns
+
+Draggable cards
+
+Card modal with:
+
+Description
+
+Labels
+
+Priority
+
+Member assignment (ONE member)
+
+Comments
+
+Activities
+
+Attachments
+
+Checklists (ETAPA 6)
+
+Card preview UI shows:
+
+Assigned member avatar
+
+Checklist progress
+
+Priority/labels indicators
+
+Now we need to add a filtering system for the board view.
+
+🎯 ETAPA 6.5 Requirements – Filter Bar on the Board Page
+1. Add a Filter Section at the Top of the Board
+
+Create a horizontal filter bar positioned above the columns.
+
+It should include these filtering controls:
+
+2. Filter by Assigned Member
+
+A dropdown listing all members of the current project
+
+Option "All Members" (no filter)
+
+When a member is selected:
+
+Only cards assigned to that specific member should appear
+
+Other cards should be temporarily hidden (not deleted)
+
+3. Filter by Card Name (Search Bar)
+
+Input field that filters cards by card title
+
+Case-insensitive
+
+Live filtering as the user types
+
+Example: typing "front" shows only cards with “front” in the title
+
+4. Filter by Priority
+
+Dropdown with:
+
+All Priorities
+
+Low
+
+Medium
+
+High
+
+Critical (if applicable)
+
+Only show cards that match the selected priority
+
+5. Filter by Labels
+
+Multi-select dropdown (or a row of tag buttons)
+
+User can select multiple labels
+
+Show only cards that contain at least one of the selected labels
+
+Clicking a selected label again removes it from the filter
+
+Include an "All Labels" or “No filter” option
+
+6. Combine Filters (Important)
+
+Filters must work together, meaning:
+
+Member + Name
+
+Labels + Priority
+
+Member + Labels + Name
+
+Any combination must update the visible cards
+
+Avoid breaking drag-and-drop behavior — filtered cards should still be draggable among visible columns.
+
+7. Clear Filters Button
+
+Add a “Clear Filters” button that resets everything:
+
+Member = All
+
+Name search = “”
+
+Priority = All
+
+Labels = []
+
+All cards become visible again
+
+8. Keep Using Mock Data
+
+No backend
+
+No database
+
+All filtering happens client-side using the existing mock structure
+
+📌 Deliverables
+
+A new filter bar UI at the top of the board page
+
+Working filtering logic for:
+
+Member
+
+Name
+
+Priority
+
+Labels
+
+Filters applied together (AND logic)
+
+Clear filters button
+
+All interactions must NOT break drag-and-drop functionality
+
+Clean, responsive design with Tailwind

@@ -18,6 +18,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuCheckboxItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator
 } from "@/components/ui/dropdown-menu";
 import {
   Select,
@@ -27,7 +30,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Link, useParams, useLocation } from "wouter";
-import { useMockData, Column, Card as CardType } from "@/lib/mockData";
+import { useMockData, Column, Card as CardType, Priority } from "@/lib/mockData";
 import {
   ArrowLeft,
   KanbanSquare,
@@ -42,7 +45,10 @@ import {
   CheckCircle2,
   User as UserIcon,
   UserCircle2,
-  CheckSquare
+  CheckSquare,
+  Filter,
+  Search,
+  Tag
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
@@ -69,17 +75,20 @@ import { CardModal } from "@/components/CardModal";
 import { ManageMembersModal } from "@/components/ManageMembersModal";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Badge } from "@/components/ui/badge";
 
 function SortableCard({
   card,
   columnId,
   onClick,
   onRemove,
+  isVisible = true
 }: {
   card: CardType;
   columnId: string;
   onClick: () => void;
   onRemove: () => void;
+  isVisible?: boolean;
 }) {
   const { getUserById } = useMockData();
   const {
@@ -98,6 +107,7 @@ function SortableCard({
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
+    display: isVisible ? 'block' : 'none'
   };
 
   const priorityColor = card.priority ? {
@@ -108,6 +118,8 @@ function SortableCard({
   }[card.priority] : "";
 
   const assignedUser = card.assignedMember ? getUserById(card.assignedMember) : null;
+
+  if (!isVisible) return null;
 
   return (
     <div
@@ -238,6 +250,13 @@ function CardOverlay({ card }: { card: CardType }) {
   );
 }
 
+interface FilterState {
+  memberId: string | "all";
+  searchQuery: string;
+  priority: Priority | "all";
+  labels: string[]; // array of color strings
+}
+
 function DroppableColumn({
   column,
   projectId,
@@ -246,6 +265,7 @@ function DroppableColumn({
   onRemoveColumn,
   onUpdateTitle,
   onCardClick,
+  filters
 }: {
   column: Column;
   projectId: string;
@@ -254,6 +274,7 @@ function DroppableColumn({
   onRemoveColumn: () => void;
   onUpdateTitle: (title: string) => void;
   onCardClick: (card: CardType) => void;
+  filters: FilterState;
 }) {
   const [isAddingCard, setIsAddingCard] = useState(false);
   const [newCardTitle, setNewCardTitle] = useState("");
@@ -280,6 +301,36 @@ function DroppableColumn({
     }
     setIsEditingTitle(false);
   };
+
+  // Filter cards logic
+  const filteredCards = column.cards.filter(card => {
+    // 1. Member Filter
+    if (filters.memberId !== "all") {
+      if (card.assignedMember !== filters.memberId) return false;
+    }
+
+    // 2. Search Query Filter
+    if (filters.searchQuery) {
+      if (!card.title.toLowerCase().includes(filters.searchQuery.toLowerCase())) return false;
+    }
+
+    // 3. Priority Filter
+    if (filters.priority !== "all") {
+      if (card.priority !== filters.priority) return false;
+    }
+
+    // 4. Labels Filter (OR logic - if card has ANY of the selected labels)
+    // If no labels selected, show all. If labels selected, card must have at least one matching label.
+    if (filters.labels.length > 0) {
+      const hasMatchingLabel = card.labels.some(label => filters.labels.includes(label.color));
+      if (!hasMatchingLabel) return false;
+    }
+
+    return true;
+  });
+
+  // Calculate hidden cards count
+  const hiddenCount = column.cards.length - filteredCards.length;
 
   return (
     <div
@@ -314,7 +365,8 @@ function DroppableColumn({
           )}
           <div className="flex items-center gap-1">
             <span className="text-xs text-muted-foreground font-medium px-2">
-              {column.cards.length}
+              {filteredCards.length}
+              {hiddenCount > 0 && <span className="text-muted-foreground/50 ml-1">({hiddenCount} ocultos)</span>}
             </span>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -345,7 +397,7 @@ function DroppableColumn({
             strategy={verticalListSortingStrategy}
           >
             <AnimatePresence>
-              {column.cards.map((card) => (
+              {filteredCards.map((card) => (
                 <motion.div
                   key={card.id}
                   initial={{ opacity: 0, y: 5 }}
@@ -360,9 +412,15 @@ function DroppableColumn({
                     onRemove={() =>
                       removeCard(projectId, boardId, column.id, card.id)
                     }
+                    isVisible={true}
                   />
                 </motion.div>
               ))}
+              {/* We still need to render hidden cards for DnD context but hide them visually if needed, 
+                  Actually, for DnD to work properly with filtering, we usually only render visible items in SortableContext.
+                  If we drag a card to a column, it should be added to the column data. 
+                  The filtered view is just a view.
+               */}
             </AnimatePresence>
           </SortableContext>
 
@@ -498,6 +556,15 @@ function CreateBoardDialog({
   );
 }
 
+const LABEL_COLORS = [
+  { name: "Verde", color: "bg-green-500" },
+  { name: "Amarelo", color: "bg-yellow-500" },
+  { name: "Vermelho", color: "bg-red-500" },
+  { name: "Azul", color: "bg-blue-500" },
+  { name: "Roxo", color: "bg-purple-500" },
+  { name: "Rosa", color: "bg-pink-500" },
+];
+
 export default function BoardsPage() {
   const { id } = useParams();
   const [, setLocation] = useLocation();
@@ -511,7 +578,9 @@ export default function BoardsPage() {
     addCard,
     moveCard,
     reorderCards,
-    user
+    user,
+    mockUsers,
+    getUserById
   } = useMockData();
   const project = projects.find((p) => p.id === id);
 
@@ -525,6 +594,14 @@ export default function BoardsPage() {
   
   // Modal state
   const [selectedCardState, setSelectedCardState] = useState<{ card: CardType; columnId: string } | null>(null);
+
+  // Filter state
+  const [filters, setFilters] = useState<FilterState>({
+    memberId: "all",
+    searchQuery: "",
+    priority: "all",
+    labels: [],
+  });
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -705,68 +782,221 @@ export default function BoardsPage() {
         ?.cards.find(c => c.id === selectedCardState.card.id) 
     : null;
 
+  const clearFilters = () => {
+    setFilters({
+      memberId: "all",
+      searchQuery: "",
+      priority: "all",
+      labels: [],
+    });
+  };
+
+  const hasActiveFilters = filters.memberId !== "all" || filters.searchQuery !== "" || filters.priority !== "all" || filters.labels.length > 0;
+
+  // Project members for filter
+  const projectMembers = project.members.map(id => getUserById(id)).filter(Boolean);
+
   return (
     <Layout showLogin={false}>
       <div className="h-[calc(100vh-64px)] flex flex-col">
         {/* Board Header */}
-        <div className="flex-shrink-0 px-8 py-4 bg-white border-b flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link href="/projects">
-              <Button variant="ghost" size="icon" className="h-8 w-8">
-                <ArrowLeft className="w-4 h-4" />
-              </Button>
-            </Link>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold text-squadra-dark">
-                  {project.name}
-                </h1>
-                <p className="text-sm text-muted-foreground">
-                  {project.description}
-                </p>
-                {activeBoard && (
-                  <span className="text-sm text-muted-foreground ml-2 px-2 py-0.5 bg-muted rounded">
-                    {activeBoard.name}
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
-                {activeBoard && (
-                  <div className="flex items-center gap-1">
-                    <Calendar className="w-3 h-3" />
-                    <span>
-                      {format(new Date(activeBoard.startDate), "dd/MM", { locale: ptBR })} - {format(new Date(activeBoard.endDate), "dd/MM/yyyy", { locale: ptBR })}
+        <div className="flex-shrink-0 bg-white border-b flex flex-col">
+          <div className="px-8 py-4 flex items-center justify-between border-b border-border/40">
+            <div className="flex items-center gap-4">
+              <Link href="/projects">
+                <Button variant="ghost" size="icon" className="h-8 w-8">
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+              </Link>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-xl font-bold text-squadra-dark">
+                    {project.name}
+                  </h1>
+                  <p className="text-sm text-muted-foreground hidden sm:block">
+                    {project.description}
+                  </p>
+                  {activeBoard && (
+                    <span className="text-sm text-muted-foreground ml-2 px-2 py-0.5 bg-muted rounded">
+                      {activeBoard.name}
                     </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-4 text-xs text-muted-foreground mt-1">
+                  {activeBoard && (
+                    <div className="flex items-center gap-1">
+                      <Calendar className="w-3 h-3" />
+                      <span>
+                        {format(new Date(activeBoard.startDate), "dd/MM", { locale: ptBR })} - {format(new Date(activeBoard.endDate), "dd/MM/yyyy", { locale: ptBR })}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-1">
+                    <UserIcon className="w-3 h-3" />
+                    <span>{project.members.length} membros</span>
                   </div>
-                )}
-                <div className="flex items-center gap-1">
-                  <UserIcon className="w-3 h-3" />
-                  <span>{project.members.length} membros</span>
                 </div>
               </div>
             </div>
-          </div>
-          
-          <div className="flex items-center gap-2">
-            <ManageMembersModal projectId={project.id} />
             
-            <Select 
-              value={project.activeBoardId || ""} 
-              onValueChange={(val) => setActiveBoard(project.id, val)}
-            >
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Selecione um board" />
-              </SelectTrigger>
-              <SelectContent>
-                {project.boards.map(board => (
-                  <SelectItem key={board.id} value={board.id}>{board.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button onClick={() => setCreateBoardOpen(true)}>
-              <Plus className="w-4 h-4 mr-2" />
-              Novo Board
-            </Button>
+            <div className="flex items-center gap-2">
+              <ManageMembersModal projectId={project.id} />
+              
+              <Select 
+                value={project.activeBoardId || ""} 
+                onValueChange={(val) => setActiveBoard(project.id, val)}
+              >
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Selecione um board" />
+                </SelectTrigger>
+                <SelectContent>
+                  {project.boards.map(board => (
+                    <SelectItem key={board.id} value={board.id}>{board.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button onClick={() => setCreateBoardOpen(true)}>
+                <Plus className="w-4 h-4 mr-2" />
+                Novo Board
+              </Button>
+            </div>
+          </div>
+
+          {/* Filter Bar */}
+          <div className="px-8 py-3 bg-muted/20 flex items-center gap-4 overflow-x-auto">
+             <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium mr-2">
+               <Filter className="w-4 h-4" />
+               Filtros:
+             </div>
+
+             {/* Search Filter */}
+             <div className="relative w-48 lg:w-64">
+               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+               <Input
+                 type="search"
+                 placeholder="Filtrar por nome..."
+                 className="pl-9 h-9 bg-white"
+                 value={filters.searchQuery}
+                 onChange={(e) => setFilters(prev => ({ ...prev, searchQuery: e.target.value }))}
+               />
+             </div>
+
+             {/* Member Filter */}
+             <Select 
+               value={filters.memberId} 
+               onValueChange={(val) => setFilters(prev => ({ ...prev, memberId: val }))}
+             >
+               <SelectTrigger className="w-[180px] h-9 bg-white">
+                 <div className="flex items-center gap-2 truncate">
+                   <UserIcon className="w-4 h-4 text-muted-foreground" />
+                   <span className="truncate">
+                     {filters.memberId === "all" ? "Todos os membros" : projectMembers.find(m => m?.id === filters.memberId)?.name || "Membro"}
+                   </span>
+                 </div>
+               </SelectTrigger>
+               <SelectContent>
+                 <SelectItem value="all">Todos os membros</SelectItem>
+                 {projectMembers.map(member => (
+                   <SelectItem key={member!.id} value={member!.id}>
+                     <div className="flex items-center gap-2">
+                       <Avatar className="h-5 w-5">
+                         <AvatarFallback className="text-[10px]">{member!.avatar || member!.name.substring(0, 2)}</AvatarFallback>
+                       </Avatar>
+                       {member!.name}
+                     </div>
+                   </SelectItem>
+                 ))}
+               </SelectContent>
+             </Select>
+
+             {/* Priority Filter */}
+             <Select 
+               value={filters.priority} 
+               onValueChange={(val) => setFilters(prev => ({ ...prev, priority: val as Priority | "all" }))}
+             >
+               <SelectTrigger className="w-[150px] h-9 bg-white">
+                 <div className="flex items-center gap-2">
+                   <div className={cn("w-2 h-2 rounded-full", 
+                     filters.priority === "all" ? "bg-slate-300" :
+                     filters.priority === "low" ? "bg-blue-500" :
+                     filters.priority === "medium" ? "bg-yellow-500" :
+                     filters.priority === "high" ? "bg-orange-500" : "bg-red-500"
+                   )} />
+                   <span>
+                     {filters.priority === "all" ? "Todas as prioridades" : 
+                      filters.priority === "critical" ? "Crítica" :
+                      filters.priority === "high" ? "Alta" :
+                      filters.priority === "medium" ? "Média" : "Baixa"}
+                   </span>
+                 </div>
+               </SelectTrigger>
+               <SelectContent>
+                 <SelectItem value="all">Todas as prioridades</SelectItem>
+                 <SelectItem value="low">Baixa</SelectItem>
+                 <SelectItem value="medium">Média</SelectItem>
+                 <SelectItem value="high">Alta</SelectItem>
+                 <SelectItem value="critical">Crítica</SelectItem>
+               </SelectContent>
+             </Select>
+
+             {/* Labels Filter (Multi-select simulation via DropdownMenu) */}
+             <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="h-9 bg-white border-input gap-2 font-normal text-muted-foreground hover:text-foreground">
+                    <Tag className="w-4 h-4" />
+                    {filters.labels.length === 0 ? "Todas as labels" : `${filters.labels.length} selecionadas`}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56">
+                  <DropdownMenuLabel>Filtrar por Label</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {LABEL_COLORS.map(label => {
+                    const isSelected = filters.labels.includes(label.color);
+                    return (
+                      <DropdownMenuCheckboxItem
+                        key={label.color}
+                        checked={isSelected}
+                        onCheckedChange={(checked) => {
+                          setFilters(prev => ({
+                            ...prev,
+                            labels: checked 
+                              ? [...prev.labels, label.color]
+                              : prev.labels.filter(c => c !== label.color)
+                          }));
+                        }}
+                        className="gap-2"
+                      >
+                         <div className={cn("w-3 h-3 rounded-full", label.color)} />
+                         {label.name}
+                      </DropdownMenuCheckboxItem>
+                    );
+                  })}
+                  {filters.labels.length > 0 && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem 
+                        className="justify-center text-xs text-muted-foreground cursor-pointer"
+                        onClick={() => setFilters(prev => ({ ...prev, labels: [] }))}
+                      >
+                        Limpar seleção
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+             </DropdownMenu>
+
+             {/* Clear Filters Button */}
+             {hasActiveFilters && (
+               <Button 
+                 variant="ghost" 
+                 size="sm" 
+                 onClick={clearFilters}
+                 className="h-9 text-muted-foreground hover:text-destructive"
+               >
+                 <X className="w-4 h-4 mr-2" />
+                 Limpar Filtros
+               </Button>
+             )}
           </div>
         </div>
 
@@ -794,6 +1024,7 @@ export default function BoardsPage() {
                       onRemoveColumn={() => removeColumn(project.id, activeBoard.id, column.id)}
                       onUpdateTitle={(title) => updateColumnTitle(project.id, activeBoard.id, column.id, title)}
                       onCardClick={(card) => handleCardClick(card, column.id)}
+                      filters={filters}
                     />
                   ))}
                 </SortableContext>
