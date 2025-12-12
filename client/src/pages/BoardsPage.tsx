@@ -3,7 +3,6 @@ import { Layout } from "@/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -17,7 +16,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -28,14 +26,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Link, useParams } from "wouter";
-import { useMockData, Board, Column, Card as CardType } from "@/lib/mockData";
+import { useMockData, Column, Card as CardType } from "@/lib/mockData";
 import {
   ArrowLeft,
   KanbanSquare,
   Plus,
-  ChevronDown,
   X,
-  GripVertical,
   MoreHorizontal,
   Trash2,
   Calendar,
@@ -53,6 +49,7 @@ import {
   useSensor,
   useSensors,
   closestCorners,
+  useDroppable,
 } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -92,17 +89,12 @@ function SortableCard({
     <div
       ref={setNodeRef}
       style={style}
+      {...attributes}
+      {...listeners}
       className="group bg-white rounded-lg border border-border/60 p-3 shadow-sm hover:shadow-md hover:border-squadra-doing/30 transition-all cursor-grab active:cursor-grabbing"
       data-testid={`card-${card.id}`}
     >
       <div className="flex items-start gap-2">
-        <div
-          {...attributes}
-          {...listeners}
-          className="mt-0.5 opacity-0 group-hover:opacity-100 transition-opacity cursor-grab"
-        >
-          <GripVertical className="w-4 h-4 text-muted-foreground" />
-        </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-squadra-dark break-words">
             {card.title}
@@ -119,8 +111,10 @@ function SortableCard({
           className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
           onClick={(e) => {
             e.stopPropagation();
+            e.preventDefault();
             onRemove();
           }}
+          onPointerDown={(e) => e.stopPropagation()}
           data-testid={`remove-card-${card.id}`}
         >
           <X className="w-3 h-3 text-muted-foreground hover:text-destructive" />
@@ -132,13 +126,13 @@ function SortableCard({
 
 function CardOverlay({ card }: { card: CardType }) {
   return (
-    <div className="bg-white rounded-lg border border-squadra-doing p-3 shadow-lg cursor-grabbing">
+    <div className="bg-white rounded-lg border border-squadra-doing p-3 shadow-lg cursor-grabbing w-64">
       <p className="text-sm font-medium text-squadra-dark">{card.title}</p>
     </div>
   );
 }
 
-function KanbanColumn({
+function DroppableColumn({
   column,
   projectId,
   boardId,
@@ -159,6 +153,11 @@ function KanbanColumn({
   const [editTitle, setEditTitle] = useState(column.title);
   const { removeCard } = useMockData();
 
+  const { setNodeRef, isOver } = useDroppable({
+    id: `column-${column.id}`,
+    data: { type: "column", columnId: column.id },
+  });
+
   const handleAddCard = () => {
     if (newCardTitle.trim()) {
       onAddCard(newCardTitle.trim());
@@ -176,7 +175,9 @@ function KanbanColumn({
 
   return (
     <div
-      className="flex-shrink-0 w-72 bg-muted/40 rounded-xl border border-border/50"
+      className={`flex-shrink-0 w-72 bg-muted/40 rounded-xl border transition-colors ${
+        isOver ? "border-squadra-doing bg-squadra-doing/5" : "border-border/50"
+      }`}
       data-testid={`column-${column.id}`}
     >
       <div className="p-3 border-b border-border/30">
@@ -228,7 +229,10 @@ function KanbanColumn({
         </div>
       </div>
 
-      <div className="p-2 space-y-2 min-h-[200px] max-h-[calc(100vh-320px)] overflow-y-auto">
+      <div
+        ref={setNodeRef}
+        className="p-2 space-y-2 min-h-[200px] max-h-[calc(100vh-320px)] overflow-y-auto"
+      >
         <SortableContext
           items={column.cards.map((c) => c.id)}
           strategy={verticalListSortingStrategy}
@@ -253,6 +257,12 @@ function KanbanColumn({
             ))}
           </AnimatePresence>
         </SortableContext>
+
+        {column.cards.length === 0 && !isAddingCard && (
+          <div className="h-20 flex items-center justify-center text-xs text-muted-foreground border-2 border-dashed border-border/40 rounded-lg">
+            Arraste cards aqui
+          </div>
+        )}
 
         {isAddingCard ? (
           <motion.div
@@ -305,6 +315,84 @@ function KanbanColumn({
   );
 }
 
+function CreateBoardDialog({
+  open,
+  onOpenChange,
+  onCreateBoard,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCreateBoard: (name: string, startDate: string, endDate: string) => void;
+}) {
+  const [name, setName] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+
+  const handleCreate = () => {
+    if (name.trim() && startDate && endDate) {
+      onCreateBoard(name.trim(), startDate, endDate);
+      setName("");
+      setStartDate("");
+      setEndDate("");
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle className="text-squadra-dark">
+            Criar Novo Board
+          </DialogTitle>
+          <DialogDescription>
+            Configure o nome e as datas do seu novo board.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label>Nome do Board</Label>
+            <Input
+              placeholder="Ex: Sprint 1"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              data-testid="new-board-name-input"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Data de Início</Label>
+              <Input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                data-testid="new-board-start-date"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Data de Término</Label>
+              <Input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                data-testid="new-board-end-date"
+              />
+            </div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button
+            onClick={handleCreate}
+            className="w-full bg-squadra-dark hover:bg-squadra-dark/90 text-white"
+            data-testid="confirm-create-board"
+          >
+            Criar Board
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function BoardsPage() {
   const { id } = useParams();
   const {
@@ -321,12 +409,10 @@ export default function BoardsPage() {
   const project = projects.find((p) => p.id === id);
 
   const [createBoardOpen, setCreateBoardOpen] = useState(false);
-  const [newBoardName, setNewBoardName] = useState("");
-  const [newBoardStartDate, setNewBoardStartDate] = useState("");
-  const [newBoardEndDate, setNewBoardEndDate] = useState("");
   const [newColumnName, setNewColumnName] = useState("");
   const [addColumnOpen, setAddColumnOpen] = useState(false);
   const [activeCard, setActiveCard] = useState<CardType | null>(null);
+  const [activeColumnId, setActiveColumnId] = useState<string | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -355,18 +441,13 @@ export default function BoardsPage() {
     (b) => b.id === project.activeBoardId
   );
 
-  const handleCreateBoard = () => {
-    if (newBoardName.trim() && newBoardStartDate && newBoardEndDate) {
-      addBoard(project.id, {
-        name: newBoardName.trim(),
-        startDate: new Date(newBoardStartDate),
-        endDate: new Date(newBoardEndDate),
-      });
-      setNewBoardName("");
-      setNewBoardStartDate("");
-      setNewBoardEndDate("");
-      setCreateBoardOpen(false);
-    }
+  const handleCreateBoard = (name: string, startDate: string, endDate: string) => {
+    addBoard(project.id, {
+      name,
+      startDate: new Date(startDate),
+      endDate: new Date(endDate),
+    });
+    setCreateBoardOpen(false);
   };
 
   const handleAddColumn = () => {
@@ -382,12 +463,14 @@ export default function BoardsPage() {
     const activeData = active.data.current;
     if (activeData?.type === "card") {
       setActiveCard(activeData.card);
+      setActiveColumnId(activeData.columnId);
     }
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     setActiveCard(null);
+    setActiveColumnId(null);
 
     if (!over || !activeBoard) return;
 
@@ -396,24 +479,36 @@ export default function BoardsPage() {
 
     if (!activeData || activeData.type !== "card") return;
 
-    const activeColumnId = activeData.columnId;
+    const sourceColumnId = activeData.columnId;
     const cardId = active.id as string;
 
-    if (overData?.type === "card") {
-      const overColumnId = overData.columnId;
-      const overColumn = activeBoard.columns.find((c) => c.id === overColumnId);
-      if (!overColumn) return;
+    if (overData?.type === "column") {
+      const destColumnId = overData.columnId;
+      if (sourceColumnId !== destColumnId) {
+        moveCard(
+          project.id,
+          activeBoard.id,
+          sourceColumnId,
+          destColumnId,
+          cardId,
+          0
+        );
+      }
+    } else if (overData?.type === "card") {
+      const destColumnId = overData.columnId;
+      const destColumn = activeBoard.columns.find((c) => c.id === destColumnId);
+      if (!destColumn) return;
 
-      const overIndex = overColumn.cards.findIndex((c) => c.id === over.id);
+      const overIndex = destColumn.cards.findIndex((c) => c.id === over.id);
 
-      if (activeColumnId === overColumnId) {
-        reorderCards(project.id, activeBoard.id, activeColumnId, cardId, overIndex);
+      if (sourceColumnId === destColumnId) {
+        reorderCards(project.id, activeBoard.id, sourceColumnId, cardId, overIndex);
       } else {
         moveCard(
           project.id,
           activeBoard.id,
-          activeColumnId,
-          overColumnId,
+          sourceColumnId,
+          destColumnId,
           cardId,
           overIndex
         );
@@ -430,25 +525,38 @@ export default function BoardsPage() {
 
     if (!activeData || activeData.type !== "card") return;
 
-    const activeColumnId = activeData.columnId;
+    const sourceColumnId = activeData.columnId;
 
-    if (overData?.type === "card" && activeColumnId !== overData.columnId) {
-      const overColumnId = overData.columnId;
-      const overColumn = activeBoard.columns.find((c) => c.id === overColumnId);
-      if (!overColumn) return;
+    if (overData?.type === "column") {
+      const destColumnId = overData.columnId;
+      if (sourceColumnId !== destColumnId) {
+        moveCard(
+          project.id,
+          activeBoard.id,
+          sourceColumnId,
+          destColumnId,
+          active.id as string,
+          0
+        );
+        activeData.columnId = destColumnId;
+      }
+    } else if (overData?.type === "card" && sourceColumnId !== overData.columnId) {
+      const destColumnId = overData.columnId;
+      const destColumn = activeBoard.columns.find((c) => c.id === destColumnId);
+      if (!destColumn) return;
 
-      const overIndex = overColumn.cards.findIndex((c) => c.id === over.id);
+      const overIndex = destColumn.cards.findIndex((c) => c.id === over.id);
 
       moveCard(
         project.id,
         activeBoard.id,
-        activeColumnId,
-        overColumnId,
+        sourceColumnId,
+        destColumnId,
         active.id as string,
         overIndex
       );
 
-      activeData.columnId = overColumnId;
+      activeData.columnId = destColumnId;
     }
   };
 
@@ -598,67 +706,14 @@ export default function BoardsPage() {
                 Crie seu primeiro board para começar a organizar as tarefas
                 deste projeto.
               </p>
-              <Dialog open={createBoardOpen} onOpenChange={setCreateBoardOpen}>
-                <DialogTrigger asChild>
-                  <Button
-                    className="bg-squadra-doing hover:bg-squadra-doing/90 text-squadra-dark font-semibold"
-                    data-testid="create-first-board"
-                  >
-                    <Plus className="w-5 h-5 mr-2" />
-                    Criar Board
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-[425px]">
-                  <DialogHeader>
-                    <DialogTitle className="text-squadra-dark">
-                      Criar Novo Board
-                    </DialogTitle>
-                    <DialogDescription>
-                      Configure o nome e as datas do seu novo board.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-4 py-4">
-                    <div className="space-y-2">
-                      <Label>Nome do Board</Label>
-                      <Input
-                        placeholder="Ex: Sprint 1"
-                        value={newBoardName}
-                        onChange={(e) => setNewBoardName(e.target.value)}
-                        data-testid="new-board-name-input"
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label>Data de Início</Label>
-                        <Input
-                          type="date"
-                          value={newBoardStartDate}
-                          onChange={(e) => setNewBoardStartDate(e.target.value)}
-                          data-testid="new-board-start-date"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Data de Término</Label>
-                        <Input
-                          type="date"
-                          value={newBoardEndDate}
-                          onChange={(e) => setNewBoardEndDate(e.target.value)}
-                          data-testid="new-board-end-date"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <DialogFooter>
-                    <Button
-                      onClick={handleCreateBoard}
-                      className="w-full bg-squadra-dark hover:bg-squadra-dark/90 text-white"
-                      data-testid="confirm-create-board"
-                    >
-                      Criar Board
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
+              <Button
+                onClick={() => setCreateBoardOpen(true)}
+                className="bg-squadra-doing hover:bg-squadra-doing/90 text-squadra-dark font-semibold"
+                data-testid="create-first-board"
+              >
+                <Plus className="w-5 h-5 mr-2" />
+                Criar Board
+              </Button>
             </div>
           ) : activeBoard ? (
             <DndContext
@@ -671,7 +726,7 @@ export default function BoardsPage() {
               <div className="h-full overflow-x-auto p-6">
                 <div className="flex gap-4 h-full">
                   {activeBoard.columns.map((column) => (
-                    <KanbanColumn
+                    <DroppableColumn
                       key={column.id}
                       column={column}
                       projectId={project.id}
@@ -721,6 +776,12 @@ export default function BoardsPage() {
           )}
         </div>
       </div>
+
+      <CreateBoardDialog
+        open={createBoardOpen}
+        onOpenChange={setCreateBoardOpen}
+        onCreateBoard={handleCreateBoard}
+      />
     </Layout>
   );
 }
