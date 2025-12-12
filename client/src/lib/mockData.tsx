@@ -131,7 +131,7 @@ export function MockDataProvider({ children }: { children: ReactNode }) {
       createdAt: new Date(),
       boards: [],
       activeBoardId: null,
-      members: ["1"], // Admin User default member
+      members: ["1", "2", "3", "4", "999"], // Allow all mock users access to the demo project
     }
   ]);
 
