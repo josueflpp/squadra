@@ -1,0 +1,208 @@
+You are an AI coding assistant helping me build Stage 4 of the SQUADRA project.
+Follow all instructions carefully and implement everything using mock data only (no backend).
+
+📌 Context (What Already Exists)
+
+The previous stages already implemented:
+
+Landing, Login, Reset Password
+
+Projects page with mock projects
+
+Ability to create and open projects
+
+Boards module with:
+
+Multiple boards per project
+
+Columns creation
+
+Cards creation
+
+Drag-and-drop between columns
+All using mock state.
+
+Now we will expand the Card system.
+
+🚀 Stage 4 Requirements – Card Details Module
+
+This stage introduces advanced card features similar to Trello.
+
+Everything must use local mock state (no backend).
+
+🎯 1. Implement Card Modal (Card Visualization & Editing)
+
+When a card is clicked, open a modal showing all card details.
+
+The modal must include:
+
+Card title (editable)
+
+Description field
+
+Labels
+
+Priority
+
+Comments
+
+Activity log
+
+Attachments
+
+Metadata such as:
+
+Created date
+
+Last updated date
+
+UI must be clean, modern, and fully responsive.
+
+🎯 2. Change the Card Creation Flow
+
+Currently, cards are created only by typing their title.
+
+Replace this behavior with:
+
+New Flow:
+
+User clicks “Add Card” inside a column
+
+A small input appears asking for the card title
+
+When the user presses ENTER:
+
+Create the card in the mock state
+
+Automatically open the Card Modal immediately
+so the user can fill in the complementary information.
+
+This improves workflow and is closer to Trello.
+
+🎯 3. Labels System
+
+Implement labels for cards.
+
+Requirements:
+
+Cards can have multiple labels
+
+Label properties:
+
+Name
+
+Color
+
+Provide a set of default colors (e.g. green, yellow, red, blue, purple)
+
+Inside the modal:
+
+Allow adding, removing, or editing labels
+
+Labels should appear on the card preview in the board UI (small color indicators)
+
+🎯 4. Priority System
+
+Each card can have a priority level.
+
+Requirements:
+
+Priority options:
+
+Low
+
+Medium
+
+High
+
+Critical
+
+Display priority inside the card modal
+
+Show a small priority indicator on the card (e.g., a colored dot or badge)
+
+🎯 5. Comments System
+
+Add a comments area inside the card modal.
+
+Requirements:
+
+User can add comments
+
+Show comment list under the input field
+
+Each comment contains:
+
+Text
+
+Timestamp
+
+(Mocked) author name: e.g., “User”
+
+Comments stored in mock state per card
+
+🎯 6. Activity Log
+
+Track key events for each card:
+
+Examples:
+
+Card created
+
+Title changed
+
+Description updated
+
+Label added/removed
+
+Priority changed
+
+Attachment uploaded
+
+Comment added
+
+In the modal, include an “Activity” section that lists the log chronologically.
+
+🎯 7. Attachments System
+
+Allow users to attach files to cards.
+
+Requirements:
+
+Use mock attachments (no uploading to a server)
+
+Store name + file type + preview URL (using URL.createObjectURL)
+
+Show attachments list in the modal
+
+Display small previews for images
+
+Allow deleting attachments
+
+🧩 Deliverables
+
+Fully implemented Card Modal
+
+Updated card creation flow opening the modal automatically
+
+Labels system with UI + color picker
+
+Priority system
+
+Comments section
+
+Activity log with automatic entries
+
+Attachments (mock upload + preview + delete)
+
+Card UI updated to show labels + priority indicators
+
+⚠️ Important Notes
+
+Use only local/mock state, no backend
+
+Maintain clean React + TypeScript code
+
+Keep all styles consistent with the SQUADRA palette
+
+Keep everything responsive

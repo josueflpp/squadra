@@ -1,10 +1,45 @@
 import React, { createContext, useContext, useState, ReactNode } from "react";
 import projectImage from "@assets/stock_images/abstract_modern_busi_2e1c3028.jpg";
 
+export type Priority = 'low' | 'medium' | 'high' | 'critical';
+
+export interface Label {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export interface Comment {
+  id: string;
+  text: string;
+  createdAt: Date;
+  author: string;
+}
+
+export interface Activity {
+  id: string;
+  text: string;
+  createdAt: Date;
+}
+
+export interface Attachment {
+  id: string;
+  name: string;
+  type: string;
+  url: string;
+}
+
 export interface Card {
   id: string;
   title: string;
   description?: string;
+  labels: Label[];
+  priority: Priority;
+  comments: Comment[];
+  activityLog: Activity[];
+  attachments: Attachment[];
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface Column {
@@ -42,7 +77,8 @@ interface MockDataContextType {
   addColumn: (projectId: string, boardId: string, title: string) => void;
   removeColumn: (projectId: string, boardId: string, columnId: string) => void;
   updateColumnTitle: (projectId: string, boardId: string, columnId: string, title: string) => void;
-  addCard: (projectId: string, boardId: string, columnId: string, card: Omit<Card, "id">) => void;
+  addCard: (projectId: string, boardId: string, columnId: string, card: Omit<Card, "id" | "createdAt" | "updatedAt" | "labels" | "priority" | "comments" | "activityLog" | "attachments">) => Card;
+  updateCard: (projectId: string, boardId: string, columnId: string, cardId: string, updates: Partial<Card>) => void;
   removeCard: (projectId: string, boardId: string, columnId: string, cardId: string) => void;
   moveCard: (
     projectId: string,
@@ -194,7 +230,23 @@ export function MockDataProvider({ children }: { children: ReactNode }) {
     }));
   };
 
-  const addCard = (projectId: string, boardId: string, columnId: string, card: Omit<Card, "id">) => {
+  const addCard = (projectId: string, boardId: string, columnId: string, card: Omit<Card, "id" | "createdAt" | "updatedAt" | "labels" | "priority" | "comments" | "activityLog" | "attachments">) => {
+    const newCard: Card = {
+      ...card,
+      id: Math.random().toString(36).substring(7),
+      labels: [],
+      priority: 'low',
+      comments: [],
+      activityLog: [{
+        id: Math.random().toString(36).substring(7),
+        text: `Card "${card.title}" criado`,
+        createdAt: new Date(),
+      }],
+      attachments: [],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
     setProjects(prev => prev.map(project => {
       if (project.id === projectId) {
         return {
@@ -207,10 +259,75 @@ export function MockDataProvider({ children }: { children: ReactNode }) {
                   if (col.id === columnId) {
                     return {
                       ...col,
-                      cards: [...col.cards, {
-                        ...card,
-                        id: Math.random().toString(36).substring(7),
-                      }],
+                      cards: [...col.cards, newCard],
+                    };
+                  }
+                  return col;
+                }),
+              };
+            }
+            return board;
+          }),
+        };
+      }
+      return project;
+    }));
+    
+    return newCard;
+  };
+
+  const updateCard = (projectId: string, boardId: string, columnId: string, cardId: string, updates: Partial<Card>) => {
+    setProjects(prev => prev.map(project => {
+      if (project.id === projectId) {
+        return {
+          ...project,
+          boards: project.boards.map(board => {
+            if (board.id === boardId) {
+              return {
+                ...board,
+                columns: board.columns.map(col => {
+                  if (col.id === columnId) {
+                    return {
+                      ...col,
+                      cards: col.cards.map(card => {
+                        if (card.id === cardId) {
+                          // Add activity log for updates
+                          const newActivityLog = [...card.activityLog];
+                          if (updates.title && updates.title !== card.title) {
+                            newActivityLog.unshift({
+                              id: Math.random().toString(36).substring(7),
+                              text: `Título alterado para "${updates.title}"`,
+                              createdAt: new Date(),
+                            });
+                          }
+                          if (updates.description && updates.description !== card.description) {
+                            newActivityLog.unshift({
+                              id: Math.random().toString(36).substring(7),
+                              text: `Descrição atualizada`,
+                              createdAt: new Date(),
+                            });
+                          }
+                          if (updates.priority && updates.priority !== card.priority) {
+                            newActivityLog.unshift({
+                              id: Math.random().toString(36).substring(7),
+                              text: `Prioridade alterada para ${updates.priority}`,
+                              createdAt: new Date(),
+                            });
+                          }
+                          // Note: complex updates like adding comments/labels are handled by passing the full new array in 'updates', 
+                          // so we might want to manually add logs for those in the UI component or check array lengths here.
+                          // For simplicity, we'll let the UI component handle adding specific log entries for lists if needed, 
+                          // or just rely on 'updatedAt'.
+                          
+                          return {
+                            ...card,
+                            ...updates,
+                            activityLog: updates.activityLog || newActivityLog,
+                            updatedAt: new Date(),
+                          };
+                        }
+                        return card;
+                      }),
                     };
                   }
                   return col;
@@ -349,6 +466,7 @@ export function MockDataProvider({ children }: { children: ReactNode }) {
       removeColumn,
       updateColumnTitle,
       addCard,
+      updateCard,
       removeCard,
       moveCard,
       reorderCards,

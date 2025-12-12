@@ -35,6 +35,10 @@ import {
   MoreHorizontal,
   Trash2,
   Calendar,
+  AlignLeft,
+  MessageSquare,
+  Paperclip,
+  CheckCircle2
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
@@ -57,14 +61,18 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { CardModal } from "@/components/CardModal";
+import { cn } from "@/lib/utils";
 
 function SortableCard({
   card,
   columnId,
+  onClick,
   onRemove,
 }: {
   card: CardType;
   columnId: string;
+  onClick: () => void;
   onRemove: () => void;
 }) {
   const {
@@ -85,30 +93,74 @@ function SortableCard({
     opacity: isDragging ? 0.5 : 1,
   };
 
+  const priorityColor = card.priority ? {
+    low: "bg-blue-500",
+    medium: "bg-yellow-500",
+    high: "bg-orange-500",
+    critical: "bg-red-500",
+  }[card.priority] : "";
+
   return (
     <div
       ref={setNodeRef}
       style={style}
       {...attributes}
       {...listeners}
-      className="group bg-white rounded-lg border border-border/60 p-3 shadow-sm hover:shadow-md hover:border-squadra-doing/30 transition-all cursor-grab active:cursor-grabbing"
+      onClick={onClick}
+      className="group bg-white rounded-lg border border-border/60 p-3 shadow-sm hover:shadow-md hover:border-squadra-doing/30 transition-all cursor-pointer relative"
       data-testid={`card-${card.id}`}
     >
-      <div className="flex items-start gap-2">
+      {/* Priority Stripe */}
+      {card.priority && card.priority !== 'low' && (
+        <div className={cn("absolute left-0 top-3 bottom-3 w-1 rounded-r-full", priorityColor)} />
+      )}
+
+      {/* Labels */}
+      {card.labels?.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mb-2 ml-1">
+          {card.labels.map(l => (
+            <div 
+              key={l.id} 
+              className={cn("h-1.5 w-8 rounded-full", l.color)} 
+              title={l.name}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className={cn("flex items-start gap-2", (card.priority && card.priority !== 'low') ? "ml-2" : "")}>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-squadra-dark break-words">
+          <p className="text-sm font-medium text-squadra-dark break-words leading-tight">
             {card.title}
           </p>
-          {card.description && (
-            <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-              {card.description}
-            </p>
-          )}
+          
+          <div className="flex items-center gap-3 mt-2.5">
+            {card.description && (
+              <AlignLeft className="w-3.5 h-3.5 text-muted-foreground/70" />
+            )}
+            {card.comments?.length > 0 && (
+              <div className="flex items-center text-xs text-muted-foreground/70">
+                <MessageSquare className="w-3.5 h-3.5 mr-1" /> 
+                {card.comments.length}
+              </div>
+            )}
+            {card.attachments?.length > 0 && (
+              <div className="flex items-center text-xs text-muted-foreground/70">
+                <Paperclip className="w-3.5 h-3.5 mr-1" /> 
+                {card.attachments.length}
+              </div>
+            )}
+             {card.activityLog?.length > 1 && (!card.comments || card.comments.length === 0) && !card.description && (!card.attachments || card.attachments.length === 0) && (
+               <div className="text-[10px] text-muted-foreground/50">
+                 Atualizado
+               </div>
+             )}
+          </div>
         </div>
         <Button
           variant="ghost"
           size="icon"
-          className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+          className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 -mt-1 -mr-1"
           onClick={(e) => {
             e.stopPropagation();
             e.preventDefault();
@@ -126,7 +178,18 @@ function SortableCard({
 
 function CardOverlay({ card }: { card: CardType }) {
   return (
-    <div className="bg-white rounded-lg border border-squadra-doing p-3 shadow-lg cursor-grabbing w-64">
+    <div className="bg-white rounded-lg border border-squadra-doing p-3 shadow-lg cursor-grabbing w-64 opacity-90 rotate-2">
+       {/* Labels */}
+       {card.labels?.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mb-2">
+          {card.labels.map(l => (
+            <div 
+              key={l.id} 
+              className={cn("h-1.5 w-8 rounded-full", l.color)} 
+            />
+          ))}
+        </div>
+      )}
       <p className="text-sm font-medium text-squadra-dark">{card.title}</p>
     </div>
   );
@@ -139,6 +202,7 @@ function DroppableColumn({
   onAddCard,
   onRemoveColumn,
   onUpdateTitle,
+  onCardClick,
 }: {
   column: Column;
   projectId: string;
@@ -146,6 +210,7 @@ function DroppableColumn({
   onAddCard: (title: string) => void;
   onRemoveColumn: () => void;
   onUpdateTitle: (title: string) => void;
+  onCardClick: (card: CardType) => void;
 }) {
   const [isAddingCard, setIsAddingCard] = useState(false);
   const [newCardTitle, setNewCardTitle] = useState("");
@@ -175,26 +240,26 @@ function DroppableColumn({
 
   return (
     <div
-      className={`flex-shrink-0 w-72 bg-muted/40 rounded-xl border transition-colors ${
-        isOver ? "border-squadra-doing bg-squadra-doing/5" : "border-border/50"
+      className={`flex-shrink-0 w-72 bg-[#F4F5F7] rounded-xl border transition-colors ${
+        isOver ? "border-squadra-doing ring-1 ring-squadra-doing" : "border-transparent"
       }`}
       data-testid={`column-${column.id}`}
     >
-      <div className="p-3 border-b border-border/30">
-        <div className="flex items-center justify-between">
+      <div className="p-3">
+        <div className="flex items-center justify-between mb-2">
           {isEditingTitle ? (
             <Input
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
               onBlur={handleUpdateTitle}
               onKeyDown={(e) => e.key === "Enter" && handleUpdateTitle()}
-              className="h-7 text-sm font-semibold"
+              className="h-7 text-sm font-semibold bg-white"
               autoFocus
               data-testid={`edit-column-title-${column.id}`}
             />
           ) : (
             <h3
-              className="font-semibold text-squadra-dark cursor-pointer hover:text-squadra-doing transition-colors"
+              className="font-semibold text-squadra-dark cursor-pointer hover:bg-black/5 px-2 py-1 rounded transition-colors text-sm"
               onClick={() => {
                 setEditTitle(column.title);
                 setIsEditingTitle(true);
@@ -205,12 +270,12 @@ function DroppableColumn({
             </h3>
           )}
           <div className="flex items-center gap-1">
-            <span className="text-xs text-muted-foreground bg-background px-2 py-0.5 rounded-full">
+            <span className="text-xs text-muted-foreground font-medium px-2">
               {column.cards.length}
             </span>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-7 w-7">
+                <Button variant="ghost" size="icon" className="h-7 w-7 hover:bg-black/5">
                   <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
                 </Button>
               </DropdownMenuTrigger>
@@ -227,89 +292,86 @@ function DroppableColumn({
             </DropdownMenu>
           </div>
         </div>
-      </div>
 
-      <div
-        ref={setNodeRef}
-        className="p-2 space-y-2 min-h-[200px] max-h-[calc(100vh-320px)] overflow-y-auto"
-      >
-        <SortableContext
-          items={column.cards.map((c) => c.id)}
-          strategy={verticalListSortingStrategy}
+        <div
+          ref={setNodeRef}
+          className="space-y-2 min-h-[100px] max-h-[calc(100vh-280px)] overflow-y-auto px-1"
         >
-          <AnimatePresence>
-            {column.cards.map((card) => (
-              <motion.div
-                key={card.id}
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ duration: 0.2 }}
-              >
-                <SortableCard
-                  card={card}
-                  columnId={column.id}
-                  onRemove={() =>
-                    removeCard(projectId, boardId, column.id, card.id)
-                  }
-                />
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </SortableContext>
-
-        {column.cards.length === 0 && !isAddingCard && (
-          <div className="h-20 flex items-center justify-center text-xs text-muted-foreground border-2 border-dashed border-border/40 rounded-lg">
-            Arraste cards aqui
-          </div>
-        )}
-
-        {isAddingCard ? (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-2"
+          <SortableContext
+            items={column.cards.map((c) => c.id)}
+            strategy={verticalListSortingStrategy}
           >
-            <Input
-              placeholder="Título do card..."
-              value={newCardTitle}
-              onChange={(e) => setNewCardTitle(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleAddCard()}
-              autoFocus
-              data-testid={`new-card-input-${column.id}`}
-            />
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                onClick={handleAddCard}
-                className="bg-squadra-doing hover:bg-squadra-doing/90 text-squadra-dark"
-                data-testid={`confirm-add-card-${column.id}`}
-              >
-                Adicionar
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setIsAddingCard(false);
-                  setNewCardTitle("");
-                }}
-              >
-                Cancelar
-              </Button>
-            </div>
-          </motion.div>
-        ) : (
-          <Button
-            variant="ghost"
-            className="w-full justify-start text-muted-foreground hover:text-squadra-dark hover:bg-background/50"
-            onClick={() => setIsAddingCard(true)}
-            data-testid={`add-card-${column.id}`}
-          >
-            <Plus className="w-4 h-4 mr-2" />
-            Adicionar Card
-          </Button>
-        )}
+            <AnimatePresence>
+              {column.cards.map((card) => (
+                <motion.div
+                  key={card.id}
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  <SortableCard
+                    card={card}
+                    columnId={column.id}
+                    onClick={() => onCardClick(card)}
+                    onRemove={() =>
+                      removeCard(projectId, boardId, column.id, card.id)
+                    }
+                  />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </SortableContext>
+
+          {isAddingCard ? (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-white p-2 rounded-lg border shadow-sm space-y-2"
+            >
+              <Input
+                placeholder="Insira o título do card..."
+                value={newCardTitle}
+                onChange={(e) => setNewCardTitle(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleAddCard()}
+                autoFocus
+                className="border-none shadow-none focus-visible:ring-0 p-1 h-auto resize-none font-medium placeholder:font-normal"
+                data-testid={`new-card-input-${column.id}`}
+              />
+              <div className="flex items-center gap-2 pt-1">
+                <Button
+                  size="sm"
+                  onClick={handleAddCard}
+                  className="bg-squadra-doing hover:bg-squadra-doing/90 text-squadra-dark h-8 px-3"
+                  data-testid={`confirm-add-card-${column.id}`}
+                >
+                  Adicionar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 w-8 p-0"
+                  onClick={() => {
+                    setIsAddingCard(false);
+                    setNewCardTitle("");
+                  }}
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </motion.div>
+          ) : (
+            <Button
+              variant="ghost"
+              className="w-full justify-start text-muted-foreground hover:text-squadra-dark hover:bg-black/5"
+              onClick={() => setIsAddingCard(true)}
+              data-testid={`add-card-${column.id}`}
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Adicionar Card
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -411,8 +473,13 @@ export default function BoardsPage() {
   const [createBoardOpen, setCreateBoardOpen] = useState(false);
   const [newColumnName, setNewColumnName] = useState("");
   const [addColumnOpen, setAddColumnOpen] = useState(false);
-  const [activeCard, setActiveCard] = useState<CardType | null>(null);
+  
+  // Drag state
+  const [draggedCard, setDraggedCard] = useState<CardType | null>(null);
   const [activeColumnId, setActiveColumnId] = useState<string | null>(null);
+  
+  // Modal state
+  const [selectedCardState, setSelectedCardState] = useState<{ card: CardType; columnId: string } | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -458,18 +525,30 @@ export default function BoardsPage() {
     }
   };
 
+  const handleAddCardToColumn = (columnId: string, title: string) => {
+    if (activeBoard) {
+      const newCard = addCard(project.id, activeBoard.id, columnId, { title });
+      // Auto open modal
+      setSelectedCardState({ card: newCard, columnId });
+    }
+  };
+
+  const handleCardClick = (card: CardType, columnId: string) => {
+    setSelectedCardState({ card, columnId });
+  };
+
   const handleDragStart = (event: DragStartEvent) => {
     const { active } = event;
     const activeData = active.data.current;
     if (activeData?.type === "card") {
-      setActiveCard(activeData.card);
+      setDraggedCard(activeData.card);
       setActiveColumnId(activeData.columnId);
     }
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
-    setActiveCard(null);
+    setDraggedCard(null);
     setActiveColumnId(null);
 
     if (!over || !activeBoard) return;
@@ -559,6 +638,13 @@ export default function BoardsPage() {
       activeData.columnId = destColumnId;
     }
   };
+
+  // Find updated card data for the modal
+  const selectedCard = selectedCardState 
+    ? activeBoard?.columns
+        .find(c => c.id === selectedCardState.columnId)
+        ?.cards.find(c => c.id === selectedCardState.card.id) 
+    : null;
 
   return (
     <Layout showLogin={false}>
@@ -703,19 +789,23 @@ export default function BoardsPage() {
                 Nenhum board ainda
               </h2>
               <p className="text-muted-foreground max-w-md text-center mb-8">
-                Crie seu primeiro board para começar a organizar as tarefas
-                deste projeto.
+                Crie seu primeiro board para começar a organizar as tarefas do
+                projeto.
               </p>
               <Button
                 onClick={() => setCreateBoardOpen(true)}
-                className="bg-squadra-doing hover:bg-squadra-doing/90 text-squadra-dark font-semibold"
+                className="bg-squadra-doing hover:bg-squadra-doing/90 text-squadra-dark"
                 data-testid="create-first-board"
               >
-                <Plus className="w-5 h-5 mr-2" />
-                Criar Board
+                <Plus className="w-4 h-4 mr-2" />
+                Criar Primeiro Board
               </Button>
             </div>
-          ) : activeBoard ? (
+          ) : !activeBoard ? (
+            <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+              Selecione um board para visualizar
+            </div>
+          ) : (
             <DndContext
               sensors={sensors}
               collisionDetection={closestCorners}
@@ -723,19 +813,15 @@ export default function BoardsPage() {
               onDragEnd={handleDragEnd}
               onDragOver={handleDragOver}
             >
-              <div className="h-full overflow-x-auto p-6">
-                <div className="flex gap-4 h-full">
+              <div className="h-full overflow-x-auto overflow-y-hidden">
+                <div className="flex h-full p-6 gap-6 items-start">
                   {activeBoard.columns.map((column) => (
                     <DroppableColumn
                       key={column.id}
                       column={column}
                       projectId={project.id}
                       boardId={activeBoard.id}
-                      onAddCard={(title) =>
-                        addCard(project.id, activeBoard.id, column.id, {
-                          title,
-                        })
-                      }
+                      onAddCard={(title) => handleAddCardToColumn(column.id, title)}
                       onRemoveColumn={() =>
                         removeColumn(project.id, activeBoard.id, column.id)
                       }
@@ -747,32 +833,16 @@ export default function BoardsPage() {
                           title
                         )
                       }
+                      onCardClick={(card) => handleCardClick(card, column.id)}
                     />
                   ))}
-
-                  <div className="flex-shrink-0 w-72">
-                    <Button
-                      variant="outline"
-                      className="w-full h-12 border-dashed border-2 border-border/60 text-muted-foreground hover:text-squadra-dark hover:border-squadra-dark/30 hover:bg-muted/20"
-                      onClick={() => setAddColumnOpen(true)}
-                      data-testid="add-column-inline"
-                    >
-                      <Plus className="w-5 h-5 mr-2" />
-                      Adicionar Coluna
-                    </Button>
-                  </div>
                 </div>
               </div>
+
               <DragOverlay>
-                {activeCard && <CardOverlay card={activeCard} />}
+                {draggedCard ? <CardOverlay card={draggedCard} /> : null}
               </DragOverlay>
             </DndContext>
-          ) : (
-            <div className="flex items-center justify-center h-full">
-              <p className="text-muted-foreground">
-                Selecione um board para visualizar
-              </p>
-            </div>
           )}
         </div>
       </div>
@@ -782,6 +852,18 @@ export default function BoardsPage() {
         onOpenChange={setCreateBoardOpen}
         onCreateBoard={handleCreateBoard}
       />
+      
+      {/* Card Modal */}
+      {selectedCard && selectedCardState && activeBoard && (
+        <CardModal 
+          card={selectedCard}
+          columnId={selectedCardState.columnId}
+          boardId={activeBoard.id}
+          projectId={project.id}
+          open={!!selectedCard}
+          onOpenChange={(open) => !open && setSelectedCardState(null)}
+        />
+      )}
     </Layout>
   );
 }
