@@ -721,6 +721,14 @@ export default function BoardsPage() {
                 <p className="text-sm text-muted-foreground">
                   {project.description}
                 </p>
+                {activeBoard && (
+                  <div className="flex items-center gap-2 mt-1 text-xs font-medium text-squadra-doing/80">
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span>
+                      {format(new Date(activeBoard.startDate), "dd 'de' MMM", { locale: ptBR })} - {format(new Date(activeBoard.endDate), "dd 'de' MMM, yyyy", { locale: ptBR })}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
