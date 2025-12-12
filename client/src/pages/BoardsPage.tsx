@@ -39,7 +39,9 @@ import {
   AlignLeft,
   MessageSquare,
   Paperclip,
-  CheckCircle2
+  CheckCircle2,
+  User as UserIcon,
+  UserCircle2
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { format } from "date-fns";
@@ -65,6 +67,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { CardModal } from "@/components/CardModal";
 import { ManageMembersModal } from "@/components/ManageMembersModal";
 import { cn } from "@/lib/utils";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 function SortableCard({
   card,
@@ -162,14 +165,33 @@ function SortableCard({
              )}
           </div>
           
-          {/* Assigned Member Avatar */}
-          {assignedUser && (
-            <div className="mt-2.5 flex justify-end">
-              <Avatar className="h-5 w-5 border border-white shadow-sm">
-                 <AvatarFallback className="text-[9px] bg-slate-100 text-slate-600">{assignedUser.avatar || assignedUser.name.substring(0, 2)}</AvatarFallback>
-              </Avatar>
-            </div>
-          )}
+          {/* Assigned Member Avatar & Name */}
+          <div className="mt-3 flex justify-end">
+            {assignedUser ? (
+               <TooltipProvider>
+                 <Tooltip>
+                   <TooltipTrigger asChild>
+                     <div className="flex items-center gap-1.5 bg-muted/20 pr-2 pl-1 py-0.5 rounded-full border border-transparent hover:border-border/50 transition-colors">
+                       <Avatar className="h-5 w-5 border border-white shadow-sm">
+                          <AvatarFallback className="text-[9px] bg-slate-100 text-slate-600">{assignedUser.avatar || assignedUser.name.substring(0, 2)}</AvatarFallback>
+                       </Avatar>
+                       <span className="text-[10px] font-medium text-muted-foreground max-w-[80px] truncate">
+                         {assignedUser.name.split(' ')[0]}
+                       </span>
+                     </div>
+                   </TooltipTrigger>
+                   <TooltipContent>
+                     <p>{assignedUser.name}</p>
+                   </TooltipContent>
+                 </Tooltip>
+               </TooltipProvider>
+            ) : (
+              <div className="flex items-center gap-1 opacity-40 hover:opacity-100 transition-opacity">
+                 <UserCircle2 className="w-4 h-4 text-muted-foreground" />
+                 <span className="text-[10px] text-muted-foreground">Sem membro</span>
+              </div>
+            )}
+          </div>
         </div>
         <Button
           variant="ghost"
