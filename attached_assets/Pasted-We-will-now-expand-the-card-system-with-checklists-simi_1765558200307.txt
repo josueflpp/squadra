@@ -1,0 +1,128 @@
+We will now expand the card system with checklists, similar to Trello.
+Everything in this step must still use mock data only (no backend).
+
+✅ Context Recap (Important for continuity)
+
+Up to now, the Squadra system includes:
+
+Landing page + login (mock)
+
+Project creation + listing
+
+Logo updates (Step 2.5)
+
+Boards system with columns and draggable cards
+
+Card modal with:
+
+Labels
+
+Priority
+
+Comments
+
+Activities
+
+Attachments
+
+Project members system
+
+Assigning ONE member per card and showing their avatar on the card
+
+Now it’s time to add checklist functionality inside each card.
+
+🎯 ETAPA 6 Requirements – Checklists (Subtasks)
+1. Add a Checklist Section Inside the Card Modal
+
+Inside each card modal, create a new section labeled “Checklist”.
+
+This section must allow the user to:
+
+✔ Add a subtask
+
+User types the subtask name
+
+Press Enter to create it
+
+Subtasks are stored in the mock card data
+
+✔ Mark a subtask as complete
+
+Each subtask should have a checkbox to toggle completion
+
+State must update instantly in the mock data
+
+✔ Delete a subtask
+
+Add a small delete icon/button next to each item
+
+✔ Reorder subtasks (optional but recommended)
+
+Use simple drag-and-drop to reorder items
+
+Only if it does not conflict with the main card DnD interaction
+
+2. Add a Progress Bar for the Checklist
+
+Above or below the subtasks, add a progress bar showing completion percentage:
+
+Example:
+“3 of 7 completed – 42%”
+
+The progress bar should update dynamically as subtasks are checked or unchecked.
+
+3. Show Checklist Progress on the Card Preview (Board Columns)
+
+On each card shown inside a column:
+
+If the card has at least one subtask:
+
+Display a small progress indicator (like Trello)
+
+Example: “3/7 ✓”
+
+Or a miniature bar under the card title
+
+This helps users quickly see progress without opening the modal.
+
+4. Fully Mocked Data (Important)
+
+No backend
+
+No API
+
+All checklists, subtasks, and progress states must be stored in the same mock structure used in previous steps
+
+Checklist state must persist as long as the app is running
+
+5. Ensure Compatibility
+
+Checklist changes must NOT break:
+
+Drag-and-drop of cards
+
+Member assignment
+
+Labels
+
+Priority
+
+Comments
+
+Attachments
+
+The modal must remain clean and well-organized
+
+📌 Deliverables
+
+Updated card modal UI with a complete checklist system
+
+Subtask creation, deletion, toggle, and optional reordering
+
+Dynamic progress bar inside modal
+
+Mini progress indicator visible on each card
+
+Updated mock structures to store checklist data
+
+Smooth UX consistent with Trello-like systems
